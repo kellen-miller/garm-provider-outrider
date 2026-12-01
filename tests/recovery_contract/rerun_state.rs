@@ -182,7 +182,7 @@ fn in_progress_job_enriches_runner_assignment_before_completion() {
         .record_job_observation(&queued)
         .unwrap_or_else(|_| panic!("persist queued observation"));
 
-    let mut assigned = queued.clone();
+    let mut assigned = queued;
     assigned.status = "in_progress".to_owned();
     assigned.runner_name = Some("runner-live".to_owned());
     assigned.runner_id = Some(88);

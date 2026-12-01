@@ -491,11 +491,11 @@ pub(super) async fn aws_server(
             .unwrap_or_else(|_| panic!("AWS fixture address"))
     );
     let compute_quote_requests = Arc::new(AtomicU64::new(0));
-    let request_quote_count = compute_quote_requests.clone();
+    let request_quote_count = Arc::clone(&compute_quote_requests);
     let native_visible = Arc::new(AtomicBool::new(initial_native_visible));
-    let request_native_visible = native_visible.clone();
+    let request_native_visible = Arc::clone(&native_visible);
     let collision_native_observations = Arc::new(AtomicU64::new(0));
-    let request_collision_observations = collision_native_observations.clone();
+    let request_collision_observations = Arc::clone(&collision_native_observations);
     let native_inspection_mode = Arc::new(AtomicU64::new(0));
     let native_inspections = Arc::new(AtomicU64::new(0));
     let native_inspection_delay_ms = Arc::new(AtomicU64::new(0));
@@ -505,24 +505,24 @@ pub(super) async fn aws_server(
     let image_delay_on_request = Arc::new(AtomicU64::new(0));
     let image_request_delay_ms = Arc::new(AtomicU64::new(0));
     let request_trace = Arc::new(Mutex::new(Vec::new()));
-    let request_inspection_mode = native_inspection_mode.clone();
-    let request_native_inspections = native_inspections.clone();
-    let request_native_inspection_delay_ms = native_inspection_delay_ms.clone();
-    let request_delayed_native_inspections = delayed_native_inspections.clone();
+    let request_inspection_mode = Arc::clone(&native_inspection_mode);
+    let request_native_inspections = Arc::clone(&native_inspections);
+    let request_native_inspection_delay_ms = Arc::clone(&native_inspection_delay_ms);
+    let request_delayed_native_inspections = Arc::clone(&delayed_native_inspections);
     let quote_outage = Arc::new(AtomicBool::new(false));
-    let request_quote_outage = quote_outage.clone();
+    let request_quote_outage = Arc::clone(&quote_outage);
     let subnet_metadata_changes = Arc::new(AtomicBool::new(matches!(
         subnet_metadata_behavior,
         SubnetMetadataBehavior::ChangesAfterInitialLookup
     )));
-    let request_subnet_metadata_changes = subnet_metadata_changes.clone();
+    let request_subnet_metadata_changes = Arc::clone(&subnet_metadata_changes);
     let request_subnet_count = Arc::new(AtomicU64::new(0));
     let spot_event_time = Arc::new(Mutex::new(String::new()));
-    let request_spot_event_time = spot_event_time.clone();
+    let request_spot_event_time = Arc::clone(&spot_event_time);
     let spot_conflict = Arc::new(AtomicBool::new(false));
-    let request_spot_conflict = spot_conflict.clone();
+    let request_spot_conflict = Arc::clone(&spot_conflict);
     let spot_slow_first = Arc::new(AtomicBool::new(false));
-    let request_spot_slow_first = spot_slow_first.clone();
+    let request_spot_slow_first = Arc::clone(&spot_slow_first);
     let request_state = AwsFixtureState {
         request_quote_count,
         native_ownership: native_ownership.unwrap_or_else(|| NativeOwnership {
@@ -537,11 +537,11 @@ pub(super) async fn aws_server(
         request_native_inspections,
         request_native_inspection_delay_ms,
         request_delayed_native_inspections,
-        request_image_requests: image_requests.clone(),
-        request_delayed_image_requests: delayed_image_requests.clone(),
-        request_image_delay_on_request: image_delay_on_request.clone(),
-        request_image_request_delay_ms: image_request_delay_ms.clone(),
-        request_trace: request_trace.clone(),
+        request_image_requests: Arc::clone(&image_requests),
+        request_delayed_image_requests: Arc::clone(&delayed_image_requests),
+        request_image_delay_on_request: Arc::clone(&image_delay_on_request),
+        request_image_request_delay_ms: Arc::clone(&image_request_delay_ms),
+        request_trace: Arc::clone(&request_trace),
         request_quote_outage,
         request_subnet_metadata_changes,
         request_subnet_count,

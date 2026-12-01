@@ -176,7 +176,7 @@ pub(super) async fn cross_cloud_services(
     Ok(CrossCloudServices {
         allocation: Arc::new(AllocationService::new(
             config.clone(),
-            journal.clone(),
+            Arc::clone(&journal),
             catalogs,
             registry,
             environment,

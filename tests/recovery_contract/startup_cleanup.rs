@@ -429,7 +429,7 @@ async fn historical_policy_inputs_after_restart() {
     let reopened = std::sync::Arc::new(harness._fixture.journal());
     let service = Box::pin(allocation_harness::rebuild_allocation_service(
         &harness._fixture,
-        reopened.clone(),
+        std::sync::Arc::clone(&reopened),
         &harness.aws_endpoint,
         &harness.old_config,
         &harness.current_config,

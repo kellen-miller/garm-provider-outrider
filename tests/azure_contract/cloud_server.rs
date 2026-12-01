@@ -96,7 +96,7 @@ pub(super) async fn start_server_with_routes(mut routes: Vec<MockRoute>) -> io::
     let listener = TcpListener::bind("127.0.0.1:0").await?;
     let endpoint = format!("http://{}", listener.local_addr()?);
     let requests = Arc::new(Mutex::new(Vec::new()));
-    let recorded = requests.clone();
+    let recorded = Arc::clone(&requests);
     let response_endpoint = endpoint.clone();
     let task = tokio::spawn(async move {
         for _ in 0..routes.len() {
@@ -319,7 +319,7 @@ pub(super) fn image_response() -> MockResponse {
 
 pub(super) fn image_response_for(
     operating_system: &str,
-    plan: Option<serde_json::Value>,
+    plan: Option<&serde_json::Value>,
 ) -> MockResponse {
     MockResponse {
         status: 200,

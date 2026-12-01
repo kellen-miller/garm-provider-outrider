@@ -65,7 +65,7 @@ impl Journal {
                 identity.resource_id.clone(),
                 record.event_id.clone(),
             );
-            if let Some(previous) = batch.insert(key.clone(), record)
+            if let Some(previous) = batch.insert(key, record)
                 && !same_interruption_source_record(previous, record)
             {
                 return Err(rusqlite::Error::InvalidQuery.into());

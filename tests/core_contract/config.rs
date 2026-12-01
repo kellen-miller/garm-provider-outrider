@@ -286,7 +286,7 @@ fn precedence_replace_lists() {
             .normalize_profile(None, "build", None)
             .is_err()
     );
-    let mut centrally_capped = central.clone();
+    let mut centrally_capped = central;
     centrally_capped
         .defaults
         .as_mut()
@@ -433,7 +433,7 @@ fn repository_admin_settings_rejected() {
         central.normalize_profile(Some(&repository), "build", None),
         Err(outrider::config::ConfigError::ForbiddenOverride(_))
     ));
-    let mut repository = repository_base.clone();
+    let mut repository = repository_base;
     repository.aws_catalog_bindings = Some(Vec::new());
     assert!(matches!(
         central.normalize_profile(Some(&repository), "build", None),

@@ -28,9 +28,9 @@ async fn provider_launch_defaults_and_quote() {
         xml_response("<DescribeInstanceTypeOfferingsResponse/>"),
         xml_response(subnet_xml()),
         xml_response(image_xml()),
-        pricing_response(vec![compute_product()]),
-        pricing_response(disk_products()),
-        pricing_response(vec![ipv4_product()]),
+        pricing_response(&[compute_product()]),
+        pricing_response(&disk_products()),
+        pricing_response(&[ipv4_product()]),
     ])
     .await
     .unwrap();
@@ -143,8 +143,8 @@ async fn regional_public_ipv4_quote(
         identity_xml(),
         xml_response(&subnet_xml().replace("us-east-1a", "eu-west-1a")),
         xml_response(image_xml()),
-        pricing_response(Vec::new()),
-        pricing_response(Vec::new()),
+        pricing_response(&[]),
+        pricing_response(&[]),
         xml_response(&format!("regional-public-ipv4:{scenario}")),
     ])
     .await?;

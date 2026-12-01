@@ -6,7 +6,7 @@ pub(crate) async fn default_off_and_caps() {
     let journal = Arc::new(fixture.journal());
     let settings = build_settings(&fixture, &github.origin);
     seed_job_and_assignment(&fixture, &journal, &settings, Some("2020-01-01T00:00:30Z"));
-    let service = build_service(settings, journal.clone(), false);
+    let service = build_service(settings, Arc::clone(&journal), false);
     assert_eq!(
         service
             .rerun_completed_interrupted_jobs(10)
@@ -63,7 +63,7 @@ pub(crate) async fn per_job_endpoint_after_completion() {
     let settings = build_settings(&fixture, &github.origin);
     let journal = Arc::new(fixture.journal());
     let allocation_id = seed_job_and_assignment(&fixture, &journal, &settings, None);
-    let service = build_service(settings.clone(), journal.clone(), true);
+    let service = build_service(settings.clone(), Arc::clone(&journal), true);
     assert_eq!(
         service
             .rerun_completed_interrupted_jobs(1)
@@ -76,7 +76,7 @@ pub(crate) async fn per_job_endpoint_after_completion() {
     let journal = Arc::new(fixture.journal());
     let settings = build_settings(&fixture, &github.origin);
     seed_late_interruption(&journal, &allocation_id);
-    let service = build_service(settings.clone(), journal.clone(), true);
+    let service = build_service(settings.clone(), Arc::clone(&journal), true);
     assert_eq!(
         service
             .rerun_completed_interrupted_jobs(1)
@@ -88,7 +88,7 @@ pub(crate) async fn per_job_endpoint_after_completion() {
         &journal,
         &settings,
         Some("2020-01-01T00:00:30Z"),
-        RerunAssignmentFixture {
+        &RerunAssignmentFixture {
             run_id: RUN_ID,
             run_attempt: 1,
             job_id: JOB_ID + 1,
@@ -111,7 +111,7 @@ pub(crate) async fn per_job_endpoint_after_completion() {
         &journal,
         &settings,
         Some("2020-01-01T00:00:30Z"),
-        RerunAssignmentFixture {
+        &RerunAssignmentFixture {
             run_id: RUN_ID,
             run_attempt: 1,
             job_id: JOB_ID + 2,
@@ -203,7 +203,7 @@ pub(crate) async fn ambiguous_rerun_observation() {
     let settings = build_settings(&fixture, &github.origin);
     let journal = Arc::new(fixture.journal());
     seed_job_and_assignment(&fixture, &journal, &settings, Some("2020-01-01T00:00:30Z"));
-    let service = build_service(settings.clone(), journal.clone(), true);
+    let service = build_service(settings.clone(), Arc::clone(&journal), true);
     assert!(service.rerun_completed_interrupted_jobs(1).await.is_err());
     drop(service);
     drop(journal);
@@ -211,7 +211,7 @@ pub(crate) async fn ambiguous_rerun_observation() {
     let changed_origin = github_fixture().await;
     let mut settings = settings;
     settings.github_api_origin = changed_origin.origin.clone();
-    let service = build_service(settings, journal.clone(), true);
+    let service = build_service(settings, Arc::clone(&journal), true);
     service
         .process_pending(2)
         .await
@@ -253,7 +253,7 @@ pub(crate) async fn lost_rerun_response_keeps_intent_after_restart() {
     let settings = build_settings(&fixture, &github.origin);
     let journal = Arc::new(fixture.journal());
     seed_job_and_assignment(&fixture, &journal, &settings, Some("2020-01-01T00:00:30Z"));
-    let service = build_service(settings.clone(), journal.clone(), true);
+    let service = build_service(settings.clone(), Arc::clone(&journal), true);
     assert!(service.rerun_completed_interrupted_jobs(1).await.is_err());
     let pending = journal
         .pending_job_reruns(4)
@@ -269,7 +269,7 @@ pub(crate) async fn lost_rerun_response_keeps_intent_after_restart() {
     drop(journal);
 
     let reopened = Arc::new(fixture.journal());
-    let service = build_service(settings, reopened.clone(), true);
+    let service = build_service(settings, Arc::clone(&reopened), true);
     service
         .process_pending(4)
         .await
@@ -306,7 +306,7 @@ pub(crate) async fn forbidden_rerun_is_terminal_after_restart() {
     let settings = build_settings(&fixture, &github.origin);
     let journal = Arc::new(fixture.journal());
     seed_job_and_assignment(&fixture, &journal, &settings, Some("2020-01-01T00:00:30Z"));
-    let service = build_service(settings.clone(), journal.clone(), true);
+    let service = build_service(settings.clone(), Arc::clone(&journal), true);
     assert_eq!(
         service
             .rerun_completed_interrupted_jobs(1)
@@ -342,7 +342,7 @@ pub(crate) async fn forbidden_rerun_is_terminal_after_restart() {
     drop(journal);
 
     let journal = Arc::new(fixture.journal());
-    let service = build_service(settings, journal.clone(), true);
+    let service = build_service(settings, Arc::clone(&journal), true);
     service
         .process_pending(4)
         .await
@@ -392,7 +392,7 @@ pub(crate) async fn rerun_denial_observations() {
             "2020-01-01T00:00:30Z"
         };
         seed_job_and_assignment(&fixture, &journal, &settings, Some(interruption_at));
-        let service = build_service(settings, journal.clone(), true);
+        let service = build_service(settings, Arc::clone(&journal), true);
         if let Ok(count) = service.rerun_completed_interrupted_jobs(1).await {
             assert_eq!(count, 0, "scenario {scenario} must be denied");
         }
@@ -469,7 +469,7 @@ pub(crate) async fn newer_attempt_does_not_starve_later_eligible_job() {
         &journal,
         &settings,
         Some("2020-01-01T00:00:30Z"),
-        RerunAssignmentFixture {
+        &RerunAssignmentFixture {
             run_id: RUN_ID,
             run_attempt: 1,
             job_id: JOB_ID,
@@ -484,7 +484,7 @@ pub(crate) async fn newer_attempt_does_not_starve_later_eligible_job() {
         &journal,
         &settings,
         Some("2020-01-01T00:00:30Z"),
-        RerunAssignmentFixture {
+        &RerunAssignmentFixture {
             run_id: RUN_ID,
             run_attempt: 2,
             job_id: 302,

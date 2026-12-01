@@ -7,7 +7,7 @@ async fn unrelated_jobs_ack_without_dependency_work() {
         open_service(&directory, "http://127.0.0.1:1/", "http://127.0.0.1:1/").expect("service");
     for status in ["queued", "completed"] {
         let mut event: Value =
-            serde_json::from_slice(&queued_body(vec!["ubuntu-24.04"])).expect("event");
+            serde_json::from_slice(&queued_body(&["ubuntu-24.04"])).expect("event");
         event["action"] = json!(status);
         event["workflow_job"]["status"] = json!(status);
         let body = serde_json::to_vec(&event).expect("event bytes");
@@ -34,7 +34,7 @@ async fn terminal_intake_atomically_suppresses_late_queued_admission() {
         .await
         .expect("GitHub API fixture");
     let journal = directory.journal().expect("journal");
-    let garm = HttpFixture::start_garm(journal.clone())
+    let garm = HttpFixture::start_garm(Arc::clone(&journal))
         .await
         .expect("GARM API fixture");
     let settings = ingress_settings(&directory, &github.origin, &garm.origin).expect("settings");
@@ -43,9 +43,10 @@ async fn terminal_intake_atomically_suppresses_late_queued_admission() {
         state_file: directory.path.join("missing-admission.json"),
         max_window_seconds: 1800,
     });
-    let service = IngressService::new(config, journal.clone()).expect("production ingress service");
+    let service =
+        IngressService::new(config, Arc::clone(&journal)).expect("production ingress service");
 
-    let queued = queued_body(vec![TOKEN]);
+    let queued = queued_body(&[TOKEN]);
     let (queued_signature, queued_headers) = webhook("workflow_job", "delivery-late", &queued);
     service
         .intake(
@@ -141,7 +142,7 @@ async fn closed_admission_relays_owned_lifecycle_and_rejects_unrelated_outbox() 
         .await
         .expect("GitHub fixture");
     let journal = directory.journal().expect("journal");
-    let garm = HttpFixture::start_garm(journal.clone())
+    let garm = HttpFixture::start_garm(Arc::clone(&journal))
         .await
         .expect("GARM fixture");
     let settings = ingress_settings(&directory, &github.origin, &garm.origin).expect("settings");
@@ -150,7 +151,7 @@ async fn closed_admission_relays_owned_lifecycle_and_rejects_unrelated_outbox() 
         state_file: directory.path.join("missing-admission.json"),
         max_window_seconds: 1800,
     });
-    let service = IngressService::new(config, journal.clone()).expect("ingress");
+    let service = IngressService::new(config, Arc::clone(&journal)).expect("ingress");
     struct PendingForward {
         id: &'static str,
         body: Vec<u8>,
@@ -159,7 +160,7 @@ async fn closed_admission_relays_owned_lifecycle_and_rejects_unrelated_outbox() 
     let forwards = [
         PendingForward {
             id: "window-queued",
-            body: queued_body(vec![TOKEN]),
+            body: queued_body(&[TOKEN]),
         },
         PendingForward {
             id: "window-progress",
@@ -171,7 +172,7 @@ async fn closed_admission_relays_owned_lifecycle_and_rejects_unrelated_outbox() 
         },
         PendingForward {
             id: "unrelated-queued",
-            body: queued_body(vec!["self-hosted"]),
+            body: queued_body(&["self-hosted"]),
         },
     ];
     for forward in &forwards {

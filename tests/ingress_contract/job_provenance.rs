@@ -14,8 +14,9 @@ async fn rejection_check_remote_commit_reconciles_after_restart() {
         ingress_settings(&directory, &github.origin, "http://127.0.0.1:1/").expect("settings");
     let config = config_with_ingress(settings);
     let journal = directory.journal().expect("journal");
-    let service = IngressService::new(config.clone(), journal.clone()).expect("ingress service");
-    let body = queued_body(vec!["outrider:v1:101:201:1:BAD"]);
+    let service =
+        IngressService::new(config.clone(), Arc::clone(&journal)).expect("ingress service");
+    let body = queued_body(&["outrider:v1:101:201:1:BAD"]);
     let (signature, headers) = webhook("workflow_job", "delivery-check-commit", &body);
     let _inserted = service
         .intake(
@@ -42,7 +43,7 @@ async fn rejection_check_remote_commit_reconciles_after_restart() {
     drop(journal);
 
     let recovered = directory.journal().expect("restart journal");
-    let restarted = IngressService::new(config, recovered.clone()).expect("restarted service");
+    let restarted = IngressService::new(config, Arc::clone(&recovered)).expect("restarted service");
     // Advance only this synthetic receipt's persisted retry deadline. Restart
     // must preserve the delay rather than immediately repeating the request.
     rusqlite::Connection::open(directory.path.join("journal.sqlite3"))
@@ -84,7 +85,7 @@ async fn retry_limit_one_fairness_and_outbox_poison() {
     let settings = ingress_settings(&directory, "http://127.0.0.1:1/", "http://127.0.0.1:1/")
         .expect("settings");
     let journal = directory.journal().expect("journal");
-    let service = IngressService::new(config_with_ingress(settings), journal.clone())
+    let service = IngressService::new(config_with_ingress(settings), Arc::clone(&journal))
         .expect("ingress service");
     for (id, kind) in [
         ("poison", "unknown"),
@@ -215,7 +216,7 @@ async fn canonical_and_extra_label_reject() {
     let directory = TestDirectory::new().expect("temp directory");
     let (service, journal) =
         open_service(&directory, "http://127.0.0.1:1/", "http://127.0.0.1:1/").expect("service");
-    let body = queued_body(vec![TOKEN, "linux"]);
+    let body = queued_body(&[TOKEN, "linux"]);
     let (signature, headers) = webhook("workflow_job", "delivery-3", &body);
     let _inserted = service
         .intake("workflow_job", "delivery-3", &signature, headers, &body)
@@ -418,7 +419,7 @@ async fn fork_default_and_central_opt_in() {
     )
     .expect("GitHub client");
     let event: WorkflowJobEvent =
-        serde_json::from_slice(&queued_body(vec![TOKEN])).expect("event DTO");
+        serde_json::from_slice(&queued_body(&[TOKEN])).expect("event DTO");
     assert!(client.verify_job(&event, false).await.is_err());
     assert_eq!(server.requests().len(), 1);
     let verified = client

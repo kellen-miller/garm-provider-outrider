@@ -8,11 +8,11 @@ async fn compacted_terminal_pool_replay_is_rejected_without_dependency_retry() {
         .await
         .expect("GitHub API fixture");
     let journal = directory.journal().expect("journal");
-    let garm = HttpFixture::start_garm(journal.clone())
+    let garm = HttpFixture::start_garm(Arc::clone(&journal))
         .await
         .expect("GARM API fixture");
     let settings = ingress_settings(&directory, &github.origin, &garm.origin).expect("settings");
-    let service = IngressService::new(full_ingress_config(settings), journal.clone())
+    let service = IngressService::new(full_ingress_config(settings), Arc::clone(&journal))
         .expect("production ingress service");
     let snapshot = PoolSnapshot {
         id: "compacted-terminal-pool".to_owned(),
@@ -47,7 +47,7 @@ async fn compacted_terminal_pool_replay_is_rejected_without_dependency_retry() {
             .contains("compacted")
     );
 
-    let queued = queued_body(vec![TOKEN]);
+    let queued = queued_body(&[TOKEN]);
     let (signature, headers) = webhook("workflow_job", "compacted-terminal-replay", &queued);
     service
         .intake(
@@ -95,7 +95,7 @@ async fn signed_cancellation_veto_survives_reopen_and_lagging_run_api() {
     let settings =
         ingress_settings(&directory, &github.origin, "http://127.0.0.1:1/").expect("settings");
     seed_interrupted_assignment(&journal, &settings);
-    let service = IngressService::new(enabled_rerun_config(settings.clone()), journal.clone())
+    let service = IngressService::new(enabled_rerun_config(settings.clone()), Arc::clone(&journal))
         .expect("rerun-enabled ingress");
 
     let completion = completed_failure_body();
@@ -168,7 +168,7 @@ async fn signed_cancellation_veto_survives_reopen_and_lagging_run_api() {
             .run_is_cancelled(REPOSITORY_ID, 201, 1)
             .expect("reopened cancel veto")
     );
-    let service = IngressService::new(enabled_rerun_config(settings), reopened.clone())
+    let service = IngressService::new(enabled_rerun_config(settings), Arc::clone(&reopened))
         .expect("reopened rerun-enabled ingress");
     assert_eq!(
         service
@@ -212,16 +212,16 @@ async fn terminal_during_pool_create_never_enables_or_forwards() {
         .await
         .expect("GitHub API fixture");
     let journal = directory.journal().expect("journal");
-    let garm = HttpFixture::start_garm(journal.clone())
+    let garm = HttpFixture::start_garm(Arc::clone(&journal))
         .await
         .expect("GARM API fixture");
     garm.state
         .terminal_during_pool_create
         .store(true, Ordering::SeqCst);
     let settings = ingress_settings(&directory, &github.origin, &garm.origin).expect("settings");
-    let service = IngressService::new(full_ingress_config(settings), journal.clone())
+    let service = IngressService::new(full_ingress_config(settings), Arc::clone(&journal))
         .expect("production ingress service");
-    let body = queued_body(vec![TOKEN]);
+    let body = queued_body(&[TOKEN]);
     let (signature, headers) = webhook("workflow_job", "delivery-terminal-create", &body);
     service
         .intake(
@@ -283,8 +283,9 @@ async fn restart_after_enable_before_local_ack_disables_terminal_pool() {
         .store(true, Ordering::SeqCst);
     let settings = ingress_settings(&directory, &github.origin, &garm.origin).expect("settings");
     let config = full_ingress_config(settings);
-    let service = IngressService::new(config.clone(), journal.clone()).expect("ingress service");
-    let body = queued_body(vec![TOKEN]);
+    let service =
+        IngressService::new(config.clone(), Arc::clone(&journal)).expect("ingress service");
+    let body = queued_body(&[TOKEN]);
     let (signature, headers) = webhook("workflow_job", "delivery-enable-crash", &body);
     service
         .intake(
@@ -319,7 +320,7 @@ async fn restart_after_enable_before_local_ack_disables_terminal_pool() {
 
     let recovered = directory.journal().expect("restart journal");
     let restarted =
-        IngressService::new(config, recovered.clone()).expect("restarted ingress service");
+        IngressService::new(config, Arc::clone(&recovered)).expect("restarted ingress service");
     let _processed = restarted
         .process_pending(1)
         .await
@@ -362,8 +363,9 @@ async fn remote_pool_success_before_local_ack_survives_restart() {
         .store(true, Ordering::SeqCst);
     let settings = ingress_settings(&directory, &github.origin, &garm.origin).expect("settings");
     let config = full_ingress_config(settings);
-    let service = IngressService::new(config.clone(), journal.clone()).expect("ingress service");
-    let body = queued_body(vec![TOKEN]);
+    let service =
+        IngressService::new(config.clone(), Arc::clone(&journal)).expect("ingress service");
+    let body = queued_body(&[TOKEN]);
     let (signature, headers) = webhook("workflow_job", "delivery-remote-commit", &body);
     let _inserted = service
         .intake(
@@ -402,7 +404,7 @@ async fn remote_pool_success_before_local_ack_survives_restart() {
 
     let recovered = directory.journal().expect("restart journal");
     let restarted =
-        IngressService::new(config, recovered.clone()).expect("restarted ingress service");
+        IngressService::new(config, Arc::clone(&recovered)).expect("restarted ingress service");
     assert_eq!(
         restarted
             .process_pending(1)
@@ -453,8 +455,9 @@ async fn ambiguous_pool_create_is_never_posted_twice_on_empty_inventory() {
         .store(true, Ordering::SeqCst);
     let settings = ingress_settings(&directory, &github.origin, &garm.origin).expect("settings");
     let config = full_ingress_config(settings);
-    let service = IngressService::new(config.clone(), journal.clone()).expect("ingress service");
-    let body = queued_body(vec![TOKEN]);
+    let service =
+        IngressService::new(config.clone(), Arc::clone(&journal)).expect("ingress service");
+    let body = queued_body(&[TOKEN]);
     let (signature, headers) = webhook("workflow_job", "delivery-ambiguous-create", &body);
     service
         .intake(
@@ -482,7 +485,7 @@ async fn ambiguous_pool_create_is_never_posted_twice_on_empty_inventory() {
 
     let recovered = directory.journal().expect("restart journal");
     let restarted =
-        IngressService::new(config, recovered.clone()).expect("restarted ingress service");
+        IngressService::new(config, Arc::clone(&recovered)).expect("restarted ingress service");
     assert_eq!(
         restarted
             .process_pending(1)

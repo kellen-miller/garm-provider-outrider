@@ -264,16 +264,16 @@ async fn provider_request() -> Result<(), ProviderFailure> {
         .json(&request)
         .send()
         .await
-        .map_err(|error| daemon_request_failure(error, "daemon request failed"))?;
+        .map_err(|error| daemon_request_failure(&error, "daemon request failed"))?;
     let status = response.status();
     let output: ProviderResponse = response
         .json()
         .await
-        .map_err(|error| daemon_request_failure(error, "invalid daemon response"))?;
+        .map_err(|error| daemon_request_failure(&error, "invalid daemon response"))?;
     write_provider_response(&command, status, output)
 }
 
-fn daemon_request_failure(error: reqwest::Error, fallback: &'static str) -> ProviderFailure {
+fn daemon_request_failure(error: &reqwest::Error, fallback: &'static str) -> ProviderFailure {
     let message = if error.is_timeout() {
         "daemon request timed out"
     } else if error.is_connect() {

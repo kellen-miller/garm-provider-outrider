@@ -11,7 +11,7 @@ async fn failed_relays_back_off_across_restart_without_blocking_fresh_work() {
         ingress_settings(&directory, "http://127.0.0.1:1/", &garm.origin).expect("settings");
     let config = config_with_ingress(settings);
     let journal = directory.journal().expect("journal");
-    let service = IngressService::new(config.clone(), journal.clone()).expect("service");
+    let service = IngressService::new(config.clone(), Arc::clone(&journal)).expect("service");
     let connection = rusqlite::Connection::open(directory.path.join("journal.sqlite3"))
         .expect("journal inspection");
     for id in ["old", "fresh"] {
@@ -57,7 +57,7 @@ async fn failed_relays_back_off_across_restart_without_blocking_fresh_work() {
     drop(service);
     drop(journal);
     let journal = directory.journal().expect("reopened journal");
-    let service = IngressService::new(config, journal.clone()).expect("restarted service");
+    let service = IngressService::new(config, Arc::clone(&journal)).expect("restarted service");
     assert_eq!(service.process_pending(1).await.expect("restart defer"), 0);
     assert_eq!(garm.requests().len(), 2);
     assert_eq!(

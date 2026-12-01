@@ -126,7 +126,7 @@ async fn unknown_create_coverage_survives_restart() {
     let reopened = std::sync::Arc::new(harness._fixture.journal());
     let service = Box::pin(allocation_harness::rebuild_allocation_service(
         &harness._fixture,
-        reopened.clone(),
+        std::sync::Arc::clone(&reopened),
         &harness.aws_endpoint,
         &harness.old_config,
         &harness.current_config,
@@ -170,12 +170,13 @@ async fn opaque_create_failure_blocks_continuity_after_restart() {
             .take()
             .unwrap_or_else(|| panic!("running allocation service")),
     );
-    let journal = harness
-        .journal
-        .0
-        .as_ref()
-        .unwrap_or_else(|| panic!("running journal"))
-        .clone();
+    let journal = std::sync::Arc::clone(
+        harness
+            .journal
+            .0
+            .as_ref()
+            .unwrap_or_else(|| panic!("running journal")),
+    );
     let failing_service = Box::pin(allocation_harness::rebuild_allocation_service(
         &harness._fixture,
         journal,
@@ -262,7 +263,7 @@ async fn opaque_create_failure_blocks_continuity_after_restart() {
     let reopened = std::sync::Arc::new(harness._fixture.journal());
     let service = Box::pin(allocation_harness::rebuild_allocation_service(
         &harness._fixture,
-        reopened.clone(),
+        std::sync::Arc::clone(&reopened),
         &harness.aws_endpoint,
         &harness.old_config,
         &harness.current_config,
@@ -310,7 +311,7 @@ async fn opaque_create_failure_blocks_continuity_after_restart() {
     let reopened = std::sync::Arc::new(control._fixture.journal());
     let service = Box::pin(allocation_harness::rebuild_allocation_service(
         &control._fixture,
-        reopened.clone(),
+        std::sync::Arc::clone(&reopened),
         &control.aws_endpoint,
         &control.old_config,
         &control.current_config,

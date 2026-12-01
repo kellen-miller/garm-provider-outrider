@@ -50,7 +50,7 @@ impl FailedCreationFixture {
     async fn drain(&self) -> Result<usize, Box<dyn std::error::Error>> {
         Ok(IngressService::new(
             config_with_ingress(self.settings.clone()),
-            self.journal.clone(),
+            Arc::clone(&self.journal),
         )?
         .drain_expired_pools(1)
         .await?)

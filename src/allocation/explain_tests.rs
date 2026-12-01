@@ -92,9 +92,9 @@ fn quote() -> crate::policy::PriceQuote {
     }
 }
 
-fn assert_scope_mismatch(scope: FinancialPriceScope, price: &EffectivePrice, now: u64) {
+fn assert_scope_mismatch(scope: &FinancialPriceScope, price: &EffectivePrice, now: u64) {
     let mut quote = quote();
-    apply_effective_prices(&mut quote, &scope, std::slice::from_ref(price), now).unwrap();
+    apply_effective_prices(&mut quote, scope, std::slice::from_ref(price), now).unwrap();
     assert_eq!(quote.compute.hourly_rate, None);
 }
 
@@ -414,27 +414,27 @@ fn effective_price_requires_exact_scope_and_rejects_included_component() {
     let price = effective_price(now - 50, now - 100, now + 200);
     let mut changed_scope = financial_scope();
     changed_scope.native_location = "us-west-2".to_owned();
-    assert_scope_mismatch(changed_scope, &price, now);
+    assert_scope_mismatch(&changed_scope, &price, now);
     let mut changed_scope = financial_scope();
     changed_scope.configured_account = "other-account".to_owned();
-    assert_scope_mismatch(changed_scope, &price, now);
+    assert_scope_mismatch(&changed_scope, &price, now);
     let mut changed_scope = financial_scope();
     changed_scope.native_account = "999999999999".to_owned();
-    assert_scope_mismatch(changed_scope, &price, now);
+    assert_scope_mismatch(&changed_scope, &price, now);
     let mut changed_scope = financial_scope();
     changed_scope.image_alias = "other-image".to_owned();
-    assert_scope_mismatch(changed_scope, &price, now);
+    assert_scope_mismatch(&changed_scope, &price, now);
     let mut changed_scope = financial_scope();
     changed_scope.resolved_image = "ami-other".to_owned();
-    assert_scope_mismatch(changed_scope, &price, now);
+    assert_scope_mismatch(&changed_scope, &price, now);
     let mut changed_scope = financial_scope();
     changed_scope.vcpu = 4;
-    assert_scope_mismatch(changed_scope, &price, now);
+    assert_scope_mismatch(&changed_scope, &price, now);
     let mut changed_scope = financial_scope();
     if let ExplanationLaunchFacts::Aws { subnet_id, .. } = &mut changed_scope.launch_facts {
         *subnet_id = "subnet-other".to_owned();
     }
-    assert_scope_mismatch(changed_scope, &price, now);
+    assert_scope_mismatch(&changed_scope, &price, now);
     let mut changed_scope = financial_scope();
     if let ExplanationLaunchFacts::Aws {
         windows_license_included,
@@ -443,7 +443,7 @@ fn effective_price_requires_exact_scope_and_rejects_included_component() {
     {
         *windows_license_included = true;
     }
-    assert_scope_mismatch(changed_scope, &price, now);
+    assert_scope_mismatch(&changed_scope, &price, now);
 
     let mut disk_price = price.clone();
     disk_price.component = EffectivePriceComponent::Disk;

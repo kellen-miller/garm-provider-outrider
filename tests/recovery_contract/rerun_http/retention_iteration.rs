@@ -8,12 +8,13 @@ pub(crate) async fn retention_runs_in_recovery_iteration_with_independent_inbox_
         allocation_harness::AllocationHarnessOptions::default(),
     )
     .await;
-    let journal = harness
-        .journal
-        .0
-        .as_ref()
-        .unwrap_or_else(|| panic!("recovery harness journal"))
-        .clone();
+    let journal = Arc::clone(
+        harness
+            .journal
+            .0
+            .as_ref()
+            .unwrap_or_else(|| panic!("recovery harness journal")),
+    );
     let allocation = Arc::new(
         harness
             .service
@@ -32,7 +33,7 @@ pub(crate) async fn retention_runs_in_recovery_iteration_with_independent_inbox_
                 }),
                 ..ConfigPatch::default()
             },
-            journal.clone(),
+            Arc::clone(&journal),
         )
         .unwrap_or_else(|_| panic!("construct production ingress service")),
     );
@@ -76,7 +77,7 @@ pub(crate) async fn retention_runs_in_recovery_iteration_with_independent_inbox_
         .unwrap_or_else(|_| panic!("age terminal recovery delivery"));
     drop(connection);
 
-    let recovery = RecoveryService::new(allocation, ingress, journal.clone());
+    let recovery = RecoveryService::new(allocation, ingress, Arc::clone(&journal));
     recovery
         .startup()
         .unwrap_or_else(|_| panic!("start production recovery"));

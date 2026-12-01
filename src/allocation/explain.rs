@@ -52,7 +52,7 @@ pub(super) fn explanation_candidate(
     central: &ConfigPatch,
     analyzed_at: u64,
     fingerprint: &str,
-    history_context: ExplanationHistoryContext<'_>,
+    history_context: &ExplanationHistoryContext<'_>,
 ) -> Result<ExplanationCandidate, AllocationError> {
     let candidate = &offer.candidate;
     let (financial_price_scope, technical_evidence) =
@@ -605,7 +605,7 @@ impl AllocationService {
                 &central,
                 now,
                 fingerprint,
-                ExplanationHistoryContext {
+                &ExplanationHistoryContext {
                     unknown_reasons: &history_unknown_reasons,
                     query_window: analysis.history_query_window.as_ref(),
                 },

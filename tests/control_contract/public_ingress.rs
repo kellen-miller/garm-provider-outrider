@@ -44,7 +44,7 @@ async fn public_listener_exposes_only_health_and_signed_webhooks()
             ingress: Some(ingress),
             ..ConfigPatch::default()
         },
-        journal.clone(),
+        Arc::clone(&journal),
     )?);
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await?;
     let origin = format!("http://{}", listener.local_addr()?);

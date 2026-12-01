@@ -220,14 +220,14 @@ async fn compacted_snapshot_does_not_block_delete_of_unspawned_allocation() {
     );
     let service = Box::pin(rebuild_allocation_service(
         &harness._fixture,
-        journal.clone(),
+        Arc::clone(&journal),
         &harness.aws_endpoint,
         &harness.old_config,
         &harness.current_config,
         "record",
     ))
     .await;
-    harness.journal.0 = Some(journal.clone());
+    harness.journal.0 = Some(Arc::clone(&journal));
     harness.service.0 = Some(service);
 
     let deleted = harness

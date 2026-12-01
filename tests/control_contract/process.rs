@@ -27,12 +27,9 @@ fn real_subprocess_all_commands() {
             _ => None,
         };
 
-        let fixture = HttpFixture::start(
-            200,
-            provider_response(result.clone(), None, false).unwrap(),
-            false,
-        )
-        .unwrap();
+        let fixture =
+            HttpFixture::start(200, provider_response(result, None, false).unwrap(), false)
+                .unwrap();
         let config = write_provider_config(&directory, &fixture.address, 5).unwrap();
         let body = (command == "CreateInstance").then(|| bootstrap_json().unwrap());
         let instance_id = matches!(

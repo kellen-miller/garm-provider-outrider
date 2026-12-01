@@ -241,9 +241,9 @@ async fn paginated_inventory_prices() {
         xml_response("<DescribeInstanceTypeOfferingsResponse/>"),
         xml_response(subnet_xml()),
         xml_response(image_xml()),
-        pricing_response(vec![compute_product()]),
-        pricing_response(disk_products()),
-        pricing_response(vec![ipv4_product()]),
+        pricing_response(&[compute_product()]),
+        pricing_response(&disk_products()),
+        pricing_response(&[ipv4_product()]),
     ])
     .await
     .unwrap();
@@ -379,9 +379,9 @@ async fn regional_compute_rate_cannot_cross_regions() {
         xml_response("<DescribeInstanceTypeOfferingsResponse/>"),
         xml_response(subnet_xml()),
         xml_response(image_xml()),
-        pricing_response(vec![product.to_string()]),
-        pricing_response(disk_products()),
-        pricing_response(vec![ipv4_product()]),
+        pricing_response(&[product.to_string()]),
+        pricing_response(&disk_products()),
+        pricing_response(&[ipv4_product()]),
     ])
     .await
     .unwrap();

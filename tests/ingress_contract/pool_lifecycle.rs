@@ -9,7 +9,7 @@ async fn rejection_check_dedup_outage() {
         ("delivery-8a", "outrider:v1:101:201:1:BAD"),
         ("delivery-8b", "OUTRIDER:v1:101:201:1:build"),
     ] {
-        let body = queued_body(vec![token]);
+        let body = queued_body(&[token]);
         let (signature, headers) = webhook("workflow_job", id, &body);
         let _inserted = service
             .intake("workflow_job", id, &signature, headers, &body)
@@ -34,10 +34,10 @@ async fn changed_rejection_reason_keeps_first_durable_check_after_compaction() {
     let settings = ingress_settings(&directory, &github.origin, "http://127.0.0.1:1/")
         .expect("ingress settings");
     let journal = directory.journal().expect("journal");
-    let service = IngressService::new(config_with_ingress(settings), journal.clone())
+    let service = IngressService::new(config_with_ingress(settings), Arc::clone(&journal))
         .expect("ingress service");
 
-    let malformed = queued_body(vec!["outrider:v1:101:201:1:BAD"]);
+    let malformed = queued_body(&["outrider:v1:101:201:1:BAD"]);
     let (malformed_signature, malformed_headers) =
         webhook("workflow_job", "delivery-rejection-first", &malformed);
     assert!(
@@ -79,7 +79,7 @@ async fn changed_rejection_reason_keeps_first_durable_check_after_compaction() {
     assert!(journal.maintain_retention(0, 32).unwrap() > 0);
     assert!(journal.pending_outbox(1).unwrap().is_empty());
 
-    let mismatch = queued_body(vec!["outrider:v1:999:202:1:build"]);
+    let mismatch = queued_body(&["outrider:v1:999:202:1:build"]);
     let (mismatch_signature, mismatch_headers) =
         webhook("workflow_job", "delivery-rejection-later", &mismatch);
     assert!(
@@ -347,7 +347,7 @@ async fn restart_after_remote_pool_delete_reconciles_exact_not_found() {
     drop(journal);
 
     let recovered = directory.journal().expect("reopened journal");
-    let ingress = IngressService::new(config, recovered.clone()).expect("restarted ingress");
+    let ingress = IngressService::new(config, Arc::clone(&recovered)).expect("restarted ingress");
     assert_eq!(
         ingress
             .drain_expired_pools(1)
@@ -393,7 +393,7 @@ async fn pool_detail_auth_and_outage_do_not_reconcile_absence() {
         journal
             .save_pool_snapshot(&draining_pool_snapshot(&settings))
             .expect("snapshot");
-        let ingress = IngressService::new(config_with_ingress(settings), journal.clone())
+        let ingress = IngressService::new(config_with_ingress(settings), Arc::clone(&journal))
             .expect("ingress service");
         assert_eq!(
             ingress

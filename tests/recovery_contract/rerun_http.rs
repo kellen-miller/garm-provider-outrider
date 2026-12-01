@@ -89,11 +89,11 @@ pub(crate) async fn github_fixture() -> GitHubFixture {
         drop_rerun_response: AtomicBool::new(false),
         requests: Mutex::new(Vec::new()),
     });
-    let server_state = state.clone();
+    let server_state = Arc::clone(&state);
     let task = tokio::spawn(async move {
         loop {
             let (stream, _) = listener.accept().await?;
-            serve_rerun_connection(stream, server_state.clone());
+            serve_rerun_connection(stream, Arc::clone(&server_state));
         }
     });
     GitHubFixture {
@@ -105,7 +105,7 @@ pub(crate) async fn github_fixture() -> GitHubFixture {
 
 pub(crate) fn serve_rerun_connection(stream: tokio::net::TcpStream, state: Arc<RerunHttpState>) {
     tokio::spawn(async move {
-        let service = service_fn(move |request| rerun_request(request, state.clone()));
+        let service = service_fn(move |request| rerun_request(request, Arc::clone(&state)));
         let _result = http1::Builder::new()
             .serve_connection(TokioIo::new(stream), service)
             .await;
@@ -342,7 +342,7 @@ pub(crate) fn seed_job_and_assignment(
         journal,
         settings,
         interruption_at,
-        RerunAssignmentFixture {
+        &RerunAssignmentFixture {
             run_id: RUN_ID,
             run_attempt: 1,
             job_id: JOB_ID,
@@ -359,7 +359,7 @@ pub(crate) fn seed_job_and_assignment_for_attempt(
     journal: &outrider::journal::Journal,
     settings: &IngressSettings,
     interruption_at: Option<&str>,
-    assignment: RerunAssignmentFixture<'_>,
+    assignment: &RerunAssignmentFixture<'_>,
 ) -> String {
     let mut central = outrider::config::CentralConfig::from_toml(include_str!(
         "../../examples/config-minimal.toml"

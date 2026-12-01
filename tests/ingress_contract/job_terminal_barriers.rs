@@ -16,13 +16,13 @@ async fn stale_queued_delivery_does_not_relay_progressed_job() {
     listed["status"] = json!("queued");
     github.set_github_job_list(listed);
     let journal = directory.journal().expect("journal");
-    let garm = HttpFixture::start_garm(journal.clone())
+    let garm = HttpFixture::start_garm(Arc::clone(&journal))
         .await
         .expect("GARM API fixture");
     let settings = ingress_settings(&directory, &github.origin, &garm.origin).expect("settings");
-    let service = IngressService::new(full_ingress_config(settings), journal.clone())
+    let service = IngressService::new(full_ingress_config(settings), Arc::clone(&journal))
         .expect("production ingress service");
-    let body = queued_body(vec![TOKEN]);
+    let body = queued_body(&[TOKEN]);
     let (signature, headers) = webhook("workflow_job", "delivery-stale-queued", &body);
     service
         .intake(
@@ -81,13 +81,13 @@ async fn queued_api_does_not_regress_a_persisted_running_job() {
             completed_at: None,
         })
         .expect("persist prior progress");
-    let garm = HttpFixture::start_garm(journal.clone())
+    let garm = HttpFixture::start_garm(Arc::clone(&journal))
         .await
         .expect("GARM API fixture");
     let settings = ingress_settings(&directory, &github.origin, &garm.origin).expect("settings");
-    let service = IngressService::new(full_ingress_config(settings), journal.clone())
+    let service = IngressService::new(full_ingress_config(settings), Arc::clone(&journal))
         .expect("production ingress service");
-    let body = queued_body(vec![TOKEN]);
+    let body = queued_body(&[TOKEN]);
     let (signature, headers) = webhook("workflow_job", "delivery-api-regressed", &body);
     service
         .intake(
@@ -121,11 +121,11 @@ async fn waiting_delivery_never_admits_a_pool() {
         .await
         .expect("GitHub API fixture");
     let journal = directory.journal().expect("journal");
-    let garm = HttpFixture::start_garm(journal.clone())
+    let garm = HttpFixture::start_garm(Arc::clone(&journal))
         .await
         .expect("GARM API fixture");
     let settings = ingress_settings(&directory, &github.origin, &garm.origin).expect("settings");
-    let service = IngressService::new(full_ingress_config(settings), journal.clone())
+    let service = IngressService::new(full_ingress_config(settings), Arc::clone(&journal))
         .expect("production ingress service");
     let body = json!({
         "action":"waiting",
@@ -160,7 +160,7 @@ async fn waiting_delivery_never_admits_a_pool() {
     let mut queued = job_response();
     queued["status"] = json!("queued");
     github.set_github_job(queued);
-    let queued = queued_body(vec![TOKEN]);
+    let queued = queued_body(&[TOKEN]);
     let (signature, headers) = webhook("workflow_job", "delivery-approved-queued", &queued);
     service
         .intake(
@@ -195,14 +195,14 @@ async fn completed_run_barrier_rejects_lagging_queued_job() {
         .await
         .expect("GitHub API fixture");
     let journal = directory.journal().expect("journal");
-    let garm = HttpFixture::start_garm(journal.clone())
+    let garm = HttpFixture::start_garm(Arc::clone(&journal))
         .await
         .expect("GARM API fixture");
     let settings = ingress_settings(&directory, &github.origin, &garm.origin).expect("settings");
-    let service = IngressService::new(full_ingress_config(settings), journal.clone())
+    let service = IngressService::new(full_ingress_config(settings), Arc::clone(&journal))
         .expect("production ingress service");
     for delivery_id in ["delivery-run-terminal", "delivery-run-terminal-replay"] {
-        let body = queued_body(vec![TOKEN]);
+        let body = queued_body(&[TOKEN]);
         let (signature, headers) = webhook("workflow_job", delivery_id, &body);
         service
             .intake("workflow_job", delivery_id, &signature, headers, &body)
@@ -239,13 +239,13 @@ async fn exact_terminal_attempt_barriers_completed_job_without_current_run_refre
     lagging_current["status"] = json!("in_progress");
     github.set_current_run(lagging_current);
     let journal = directory.journal().expect("journal");
-    let garm = HttpFixture::start_garm(journal.clone())
+    let garm = HttpFixture::start_garm(Arc::clone(&journal))
         .await
         .expect("GARM API fixture");
     let settings = ingress_settings(&directory, &github.origin, &garm.origin).expect("settings");
-    let service = IngressService::new(full_ingress_config(settings), journal.clone())
+    let service = IngressService::new(full_ingress_config(settings), Arc::clone(&journal))
         .expect("production ingress service");
-    let body = queued_body(vec![TOKEN]);
+    let body = queued_body(&[TOKEN]);
     let (signature, headers) = webhook("workflow_job", "delivery-exact-terminal-run", &body);
     service
         .intake(
@@ -295,13 +295,13 @@ async fn malformed_authenticated_run_state_retries_without_author_check() {
         .await
         .expect("GitHub API fixture");
     let journal = directory.journal().expect("journal");
-    let garm = HttpFixture::start_garm(journal.clone())
+    let garm = HttpFixture::start_garm(Arc::clone(&journal))
         .await
         .expect("GARM API fixture");
     let settings = ingress_settings(&directory, &github.origin, &garm.origin).expect("settings");
-    let service = IngressService::new(full_ingress_config(settings), journal.clone())
+    let service = IngressService::new(full_ingress_config(settings), Arc::clone(&journal))
         .expect("production ingress service");
-    let body = queued_body(vec![TOKEN]);
+    let body = queued_body(&[TOKEN]);
     let (signature, headers) = webhook("workflow_job", "delivery-malformed-run-state", &body);
     service
         .intake(
@@ -342,13 +342,13 @@ async fn cancelled_run_barrier_survives_reopen_and_replay() {
         .await
         .expect("GitHub API fixture");
     let journal = directory.journal().expect("journal");
-    let mut garm = HttpFixture::start_garm(journal.clone())
+    let mut garm = HttpFixture::start_garm(Arc::clone(&journal))
         .await
         .expect("GARM API fixture");
     let settings = ingress_settings(&directory, &github.origin, &garm.origin).expect("settings");
-    let service = IngressService::new(full_ingress_config(settings), journal.clone())
+    let service = IngressService::new(full_ingress_config(settings), Arc::clone(&journal))
         .expect("production ingress service");
-    let body = queued_body(vec![TOKEN]);
+    let body = queued_body(&[TOKEN]);
     let (signature, headers) = webhook("workflow_job", "delivery-api-cancelled", &body);
     service
         .intake(
@@ -367,12 +367,12 @@ async fn cancelled_run_barrier_survives_reopen_and_replay() {
     drop(journal);
 
     let reopened = directory.journal().expect("reopened journal");
-    let replay_garm = HttpFixture::start_garm(reopened.clone())
+    let replay_garm = HttpFixture::start_garm(Arc::clone(&reopened))
         .await
         .expect("reopened GARM API fixture");
     let settings =
         ingress_settings(&directory, &github.origin, &replay_garm.origin).expect("settings");
-    let replay_service = IngressService::new(full_ingress_config(settings), reopened.clone())
+    let replay_service = IngressService::new(full_ingress_config(settings), Arc::clone(&reopened))
         .expect("reopened ingress service");
     let (signature, headers) = webhook("workflow_job", "delivery-api-cancelled-replay", &body);
     replay_service
@@ -417,11 +417,11 @@ async fn terminal_job_delivery_waits_for_lagging_api_state() {
         .await
         .expect("GitHub API fixture");
     let journal = directory.journal().expect("journal");
-    let garm = HttpFixture::start_garm(journal.clone())
+    let garm = HttpFixture::start_garm(Arc::clone(&journal))
         .await
         .expect("GARM API fixture");
     let settings = ingress_settings(&directory, &github.origin, &garm.origin).expect("settings");
-    let service = IngressService::new(full_ingress_config(settings), journal.clone())
+    let service = IngressService::new(full_ingress_config(settings), Arc::clone(&journal))
         .expect("production ingress service");
     let body = completed_failure_body();
     let (signature, headers) = webhook("workflow_job", "delivery-terminal-ahead", &body);
@@ -461,13 +461,13 @@ async fn contradictory_terminal_list_and_detail_reject_delivery() {
         .expect("GitHub API fixture");
     github.set_github_job_list(failed_assigned_job());
     let journal = directory.journal().expect("journal");
-    let garm = HttpFixture::start_garm(journal.clone())
+    let garm = HttpFixture::start_garm(Arc::clone(&journal))
         .await
         .expect("GARM API fixture");
     let settings = ingress_settings(&directory, &github.origin, &garm.origin).expect("settings");
-    let service = IngressService::new(full_ingress_config(settings), journal.clone())
+    let service = IngressService::new(full_ingress_config(settings), Arc::clone(&journal))
         .expect("production ingress service");
-    let body = queued_body(vec![TOKEN]);
+    let body = queued_body(&[TOKEN]);
     let (signature, headers) = webhook("workflow_job", "delivery-conflicting-terminal-api", &body);
     service
         .intake(
@@ -503,13 +503,13 @@ async fn terminal_list_ahead_of_detail_retries_without_admission_check() {
         .expect("GitHub API fixture");
     github.set_github_job_list(failed_assigned_job());
     let journal = directory.journal().expect("journal");
-    let garm = HttpFixture::start_garm(journal.clone())
+    let garm = HttpFixture::start_garm(Arc::clone(&journal))
         .await
         .expect("GARM API fixture");
     let settings = ingress_settings(&directory, &github.origin, &garm.origin).expect("settings");
-    let service = IngressService::new(full_ingress_config(settings), journal.clone())
+    let service = IngressService::new(full_ingress_config(settings), Arc::clone(&journal))
         .expect("production ingress service");
-    let body = queued_body(vec![TOKEN]);
+    let body = queued_body(&[TOKEN]);
     let (signature, headers) = webhook("workflow_job", "delivery-terminal-list-ahead", &body);
     service
         .intake(

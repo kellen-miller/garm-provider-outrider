@@ -204,7 +204,7 @@ impl CrossCloudScenario {
         let services = cross_cloud_services(
             config.clone(),
             &fixture,
-            journal.clone(),
+            Arc::clone(&journal),
             &aws.endpoint,
             &azure.endpoint,
             &gcp.endpoint,
@@ -213,12 +213,12 @@ impl CrossCloudScenario {
         let allocation = services.allocation;
         let ingress_service = services.ingress;
         let recovery_service = Arc::new(RecoveryService::new(
-            allocation.clone(),
-            ingress_service.clone(),
-            journal.clone(),
+            Arc::clone(&allocation),
+            Arc::clone(&ingress_service),
+            Arc::clone(&journal),
         ));
         recovery_service.startup()?;
-        let recovery_loop = recovery_service.clone();
+        let recovery_loop = Arc::clone(&recovery_service);
         let recovery = tokio::spawn(async move {
             loop {
                 if recovery_loop.iteration(32).await.is_err() {
@@ -275,27 +275,27 @@ impl CrossCloudScenario {
         strip_null_configuration_fields(&mut config_value);
         fs::write(&self.config_path, serialize_native_central(&config_value)?)?;
 
-        let journal = self
-            .journal
-            .as_ref()
-            .ok_or("cross-cloud journal is closed")?
-            .clone();
+        let journal = Arc::clone(
+            self.journal
+                .as_ref()
+                .ok_or("cross-cloud journal is closed")?,
+        );
         let services = cross_cloud_services(
             config.clone(),
             &self.fixture,
-            journal.clone(),
+            Arc::clone(&journal),
             &self.aws.endpoint,
             &self.azure.endpoint,
             &self.gcp.endpoint,
         )
         .await?;
         let recovery_service = Arc::new(RecoveryService::new(
-            services.allocation.clone(),
-            services.ingress.clone(),
+            Arc::clone(&services.allocation),
+            Arc::clone(&services.ingress),
             journal,
         ));
         recovery_service.startup()?;
-        let recovery_loop = recovery_service.clone();
+        let recovery_loop = Arc::clone(&recovery_service);
         self.recovery = tokio::spawn(async move {
             loop {
                 if recovery_loop.iteration(32).await.is_err() {
@@ -459,19 +459,19 @@ impl CrossCloudScenario {
         let services = cross_cloud_services(
             self.config.clone(),
             &self.fixture,
-            journal.clone(),
+            Arc::clone(&journal),
             &self.aws.endpoint,
             &self.azure.endpoint,
             &self.gcp.endpoint,
         )
         .await?;
         let recovery_service = Arc::new(RecoveryService::new(
-            services.allocation.clone(),
-            services.ingress.clone(),
-            journal.clone(),
+            Arc::clone(&services.allocation),
+            Arc::clone(&services.ingress),
+            Arc::clone(&journal),
         ));
         recovery_service.startup()?;
-        let recovery_loop = recovery_service.clone();
+        let recovery_loop = Arc::clone(&recovery_service);
         self.recovery = tokio::spawn(async move {
             loop {
                 if recovery_loop.iteration(32).await.is_err() {
