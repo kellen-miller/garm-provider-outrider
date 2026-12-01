@@ -10,6 +10,16 @@
         "python"
       ],
       "allowedVersions": "<3.16"
+    },
+    {
+      "description": "The provider bundle requires the exact Go toolchain recorded in providers/manifest.json; bump it manually together with the manifest.",
+      "matchFileNames": [
+        ".github/workflows/package.yaml"
+      ],
+      "matchDepNames": [
+        "go"
+      ],
+      "enabled": false
     }
   ]
 }
