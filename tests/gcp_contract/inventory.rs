@@ -25,17 +25,17 @@ async fn inventory_server(responses: Vec<(u16, Value)>) -> MockServer {
         listener.local_addr().unwrap_or_else(|_| panic!("address"))
     );
     let requests = Arc::new(Mutex::new(Vec::new()));
-    let recorded = requests.clone();
+    let recorded = Arc::clone(&requests);
     let task = tokio::spawn(async move {
         for (status, body) in responses {
             let (stream, _) = listener.accept().await?;
-            let recorded = recorded.clone();
+            let recorded = Arc::clone(&recorded);
             let response_body = body.to_string();
             tokio::spawn(async move {
                 let service = service_fn(move |request: hyper::Request<Incoming>| {
-                    let recorded = recorded.clone();
+                    let recorded = Arc::clone(&recorded);
                     let response_body = response_body.clone();
-                    inventory_response(request, recorded, status, response_body)
+                    inventory_response(&request, &recorded, status, response_body)
                 });
                 let _result = http1::Builder::new()
                     .serve_connection(TokioIo::new(stream), service)
@@ -53,8 +53,8 @@ async fn inventory_server(responses: Vec<(u16, Value)>) -> MockServer {
 }
 
 fn inventory_response(
-    request: hyper::Request<Incoming>,
-    recorded: Arc<Mutex<Vec<RecordedRequest>>>,
+    request: &hyper::Request<Incoming>,
+    recorded: &Mutex<Vec<RecordedRequest>>,
     status: u16,
     response_body: String,
 ) -> std::future::Ready<io::Result<hyper::Response<Full<bytes::Bytes>>>> {
@@ -82,7 +82,7 @@ fn inventory_response(
     std::future::ready(response)
 }
 
-fn page(kind: &str, items: Vec<Value>) -> Value {
+fn page(kind: &str, items: &[Value]) -> Value {
     json!({"kind":kind,"items":items})
 }
 
@@ -129,7 +129,7 @@ async fn collects_all_billable_kinds_without_exporting_labels_or_bootstrap() {
         untagged["name"] = json!("untagged");
         untagged["labels"] = Value::Null;
         let server =
-            inventory_server(vec![(200, page(page_kind, vec![owned, foreign, untagged]))]).await;
+            inventory_server(vec![(200, page(page_kind, &[owned, foreign, untagged]))]).await;
         let client = backend(&server, false).await;
         let inventory = client
             .inventory(
@@ -191,7 +191,7 @@ async fn pagination_cannot_turn_a_failed_or_repeated_page_into_empty_success() {
     for final_status in [200, 403] {
         let mut first = page(
             "compute#diskList",
-            vec![resource("zone", "zones/us-central1-a")],
+            &[resource("zone", "zones/us-central1-a")],
         );
         first["nextPageToken"] = json!("next&not-a-query");
         let final_page = if final_status == 200 {
@@ -249,7 +249,7 @@ async fn foreign_project_same_zone_and_inexact_native_ids_are_rejected() {
     let mut missing_id = resource("zone", "zones/us-central1-a");
     missing_id["id"] = Value::Null;
     for row in [foreign, missing_id] {
-        let server = inventory_server(vec![(200, page("compute#instanceList", vec![row]))]).await;
+        let server = inventory_server(vec![(200, page("compute#instanceList", &[row]))]).await;
         let client = backend(&server, false).await;
         assert!(
             client
@@ -266,7 +266,7 @@ async fn foreign_project_same_zone_and_inexact_native_ids_are_rejected() {
 
 #[tokio::test]
 async fn address_inventory_uses_native_zone_region_instead_of_pricing_label() {
-    let server = inventory_server(vec![(200, page("compute#addressList", Vec::new()))]).await;
+    let server = inventory_server(vec![(200, page("compute#addressList", &[]))]).await;
     let mut settings = super::identity::settings(
         &server.endpoint,
         false,

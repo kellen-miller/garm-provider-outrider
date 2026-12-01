@@ -139,7 +139,7 @@ impl CloudCatalog for AzureBackend {
                     let public_ip_sku = location.public_ip_sku.as_deref();
                     let Some(prices) = match_prices(
                         meters,
-                        AzurePriceRequest {
+                        &AzurePriceRequest {
                             sku: &shape.sku.name,
                             location: &location.location,
                             os: &profile.os,
@@ -355,7 +355,7 @@ impl CloudCatalog for AzureBackend {
             .map_err(CloudError::price_unavailable)?;
         let prices = match_prices(
             snapshot.meters.as_ref(),
-            AzurePriceRequest {
+            &AzurePriceRequest {
                 sku: &candidate.machine_type,
                 location: &location.location,
                 os: &candidate.os,

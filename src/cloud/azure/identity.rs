@@ -122,7 +122,7 @@ impl AzureBackend {
                 let observed = InterruptionEvidence {
                     source_api: "Microsoft.ResourceGraph/resources".to_owned(),
                     api_version: "2024-04-01".to_owned(),
-                    source_id: annotation.id.clone(),
+                    source_id: annotation.id,
                     event_id: revision_id,
                     occurred_at: properties.occurred_time,
                     reason_fields_json: serde_json::json!({

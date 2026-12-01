@@ -93,12 +93,13 @@ pub async fn serve(config_path: &Path) -> Result<(), Box<dyn std::error::Error>>
 
     let journal = Journal::open(Path::new(&settings.database_path))?;
     let journal = Arc::new(journal);
-    let allocation =
-        Arc::new(AllocationService::connect(config.clone(), journal.clone(), environment).await?);
-    let ingress = Arc::new(IngressService::new(config, journal.clone())?);
+    let allocation = Arc::new(
+        AllocationService::connect(config.clone(), Arc::clone(&journal), environment).await?,
+    );
+    let ingress = Arc::new(IngressService::new(config, Arc::clone(&journal))?);
     let recovery = Arc::new(RecoveryService::new(
-        allocation.clone(),
-        ingress.clone(),
+        Arc::clone(&allocation),
+        Arc::clone(&ingress),
         journal,
     ));
     recovery.startup()?;
@@ -108,7 +109,7 @@ pub async fn serve(config_path: &Path) -> Result<(), Box<dyn std::error::Error>>
     } else {
         None
     };
-    let public_app = build_webhook_router(ingress.clone());
+    let public_app = build_webhook_router(Arc::clone(&ingress));
     let app = build_router(
         token.trim_ascii().to_vec(),
         allocation,
@@ -351,7 +352,7 @@ async fn provider(
         return error_response(StatusCode::BAD_REQUEST, message);
     }
 
-    let allocation = state.allocation.clone();
+    let allocation = Arc::clone(&state.allocation);
     let execution = tokio::spawn(async move { allocation.handle(request).await });
     match execution.await {
         Ok(Ok(result)) => (
@@ -372,11 +373,11 @@ async fn provider(
         ),
         Ok(Err(AllocationError::DeletedName)) => error_response(
             StatusCode::CONFLICT,
-            allocation_error_label(AllocationError::DeletedName),
+            allocation_error_label(&AllocationError::DeletedName),
         ),
         Ok(Err(error)) => error_response(
             StatusCode::SERVICE_UNAVAILABLE,
-            allocation_error_label(error),
+            allocation_error_label(&error),
         ),
         Err(_) => error_response(
             StatusCode::SERVICE_UNAVAILABLE,
@@ -471,7 +472,7 @@ async fn github_webhook(
     }
 }
 
-fn allocation_error_label(error: AllocationError) -> &'static str {
+fn allocation_error_label(error: &AllocationError) -> &'static str {
     match error {
         AllocationError::Configuration => "allocation configuration is unavailable",
         AllocationError::Snapshot => "allocation snapshot is unavailable or stale",

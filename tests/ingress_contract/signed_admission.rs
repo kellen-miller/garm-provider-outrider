@@ -285,7 +285,7 @@ pub(super) fn open_service(
 ) -> io::Result<(IngressService, Arc<Journal>)> {
     let journal = directory.journal().map_err(io::Error::other)?;
     let settings = ingress_settings(directory, github_origin, garm_origin)?;
-    let service = IngressService::new(config_with_ingress(settings), journal.clone())
+    let service = IngressService::new(config_with_ingress(settings), Arc::clone(&journal))
         .map_err(io::Error::other)?;
     Ok((service, journal))
 }
@@ -318,7 +318,7 @@ pub(super) fn webhook(
     (signature, headers)
 }
 
-pub(super) fn queued_body(labels: Vec<&str>) -> Vec<u8> {
+pub(super) fn queued_body(labels: &[&str]) -> Vec<u8> {
     json!({
         "action":"queued", "repository":{"id":101,"name":"base-repo","full_name":"base-owner/base-repo","owner":{"login":"base-owner"}},
         "workflow_job":{"id":301,"run_id":201,"run_attempt":1,"head_sha":SHA,"status":"queued","labels":labels}
@@ -403,7 +403,7 @@ async fn exact_repository_pool_before_forward() {
         )
         .await
         .expect("pool reconciliation");
-    let body = queued_body(vec![TOKEN]);
+    let body = queued_body(&[TOKEN]);
     let signature = sign(&body);
     let headers = vec![
         ("x-github-event".into(), "workflow_job".into()),
@@ -465,13 +465,13 @@ async fn full_signed_out_rider_pipeline() {
         .await
         .expect("GitHub API fixture");
     let journal = directory.journal().expect("journal");
-    let garm = HttpFixture::start_garm(journal.clone())
+    let garm = HttpFixture::start_garm(Arc::clone(&journal))
         .await
         .expect("GARM API fixture");
     let settings = ingress_settings(&directory, &github.origin, &garm.origin).expect("settings");
-    let service = IngressService::new(full_ingress_config(settings), journal.clone())
+    let service = IngressService::new(full_ingress_config(settings), Arc::clone(&journal))
         .expect("production ingress service");
-    let body = queued_body(vec![TOKEN]);
+    let body = queued_body(&[TOKEN]);
     let (signature, headers) = webhook("workflow_job", "delivery-positive", &body);
     assert!(
         service

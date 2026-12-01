@@ -33,8 +33,15 @@ pub fn build_executable() -> PathBuf {
         .get_or_init(|| {
             let current =
                 std::env::current_exe().unwrap_or_else(|_| panic!("integration executable"));
+            // Test executables live in <profile>/deps (classic layout) or
+            // <profile>/build/<package>/<hash>/out (Cargo 1.100+ layout).
             let profile_directory = current
-                .parent()
+                .ancestors()
+                .find(|ancestor| {
+                    ancestor
+                        .file_name()
+                        .is_some_and(|name| name == "deps" || name == "build")
+                })
                 .and_then(Path::parent)
                 .unwrap_or_else(|| panic!("Cargo profile directory"));
             let target = profile_directory

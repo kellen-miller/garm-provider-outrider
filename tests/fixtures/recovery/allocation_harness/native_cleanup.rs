@@ -147,7 +147,7 @@ impl AllocationHarness {
         .unwrap_or_else(|_| panic!("construct pinned provider registry"));
         let service = AllocationService::new(
             current_config.clone(),
-            journal.clone(),
+            Arc::clone(&journal),
             vec![
                 ConnectedCatalog::aws(
                     old_backend,
@@ -461,14 +461,14 @@ pub(crate) async fn restart_retained_cleanup_case() {
     let reopened = Arc::new(harness._fixture.journal());
     let service = Box::pin(rebuild_allocation_service(
         &harness._fixture,
-        reopened.clone(),
+        Arc::clone(&reopened),
         &harness.aws_endpoint,
         &harness.old_config,
         &harness.current_config,
         "slow_first_delete",
     ))
     .await;
-    harness.journal.0 = Some(reopened.clone());
+    harness.journal.0 = Some(Arc::clone(&reopened));
     harness.service.0 = Some(service);
     harness
         .journal

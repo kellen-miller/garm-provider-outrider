@@ -102,7 +102,7 @@ impl CloudInventory for GcpBackend {
             }
 
             for row in page.items {
-                let resource = map_resource(row, kind, &scope, &root, controller_id)?;
+                let resource = map_resource(&row, kind, &scope, &root, controller_id)?;
                 if !native_ids.insert(resource.id.clone()) {
                     return Err(failure("pagination", "GCP inventory repeats a resource"));
                 }
@@ -132,7 +132,7 @@ impl CloudInventory for GcpBackend {
 }
 
 fn map_resource(
-    row: Value,
+    row: &Value,
     kind: InventoryKind,
     scope: &InventoryScope,
     root: &str,

@@ -417,14 +417,14 @@ pub(crate) async fn restart_retained_positive_absence_case() {
     let reopened = Arc::new(harness._fixture.journal());
     let service = Box::pin(rebuild_allocation_service(
         &harness._fixture,
-        reopened.clone(),
+        Arc::clone(&reopened),
         &harness.aws_endpoint,
         &harness.old_config,
         &harness.current_config,
         "normal",
     ))
     .await;
-    harness.journal.0 = Some(reopened.clone());
+    harness.journal.0 = Some(Arc::clone(&reopened));
     harness.service.0 = Some(service);
     harness
         .journal

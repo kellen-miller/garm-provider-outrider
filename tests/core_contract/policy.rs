@@ -209,7 +209,7 @@ fn missing_stale_data() {
     };
 
     assert_eq!(
-        rank(&economy, &[missing.clone()], &profile).unwrap_err(),
+        rank(&economy, &[missing], &profile).unwrap_err(),
         PolicyError::MissingData("price")
     );
     let mut stale_price = candidate("a", Decimal::ONE);

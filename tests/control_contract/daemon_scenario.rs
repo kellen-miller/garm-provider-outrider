@@ -388,7 +388,7 @@ pub(super) fn build_test_services(
     let allocation = Arc::new(
         AllocationService::new(
             config.clone(),
-            journal.clone(),
+            Arc::clone(&journal),
             catalogs,
             registry,
             environment,

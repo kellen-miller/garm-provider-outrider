@@ -189,8 +189,8 @@ pub(super) fn azure_allocation_meter(
 }
 
 pub(super) fn azure_allocation_response(
-    request: hyper::Request<Incoming>,
-    native_mode: Arc<AtomicU64>,
+    request: &hyper::Request<Incoming>,
+    native_mode: &AtomicU64,
 ) -> Result<hyper::Response<http_body_util::Full<bytes::Bytes>>, std::io::Error> {
     let path = request.uri().path();
     let mode = native_mode.load(Ordering::Relaxed);
@@ -265,14 +265,14 @@ pub(super) async fn azure_allocation_server() -> AzureAllocationServer {
             .unwrap_or_else(|error| panic!("allocation fixture: {error}"))
     );
     let native_mode = Arc::new(AtomicU64::new(0));
-    let server_mode = native_mode.clone();
+    let server_mode = Arc::clone(&native_mode);
     let task = tokio::spawn(async move {
         loop {
             let (stream, _) = listener.accept().await?;
-            let native_mode = server_mode.clone();
+            let native_mode = Arc::clone(&server_mode);
             tokio::spawn(async move {
                 let service = service_fn(move |request| {
-                    std::future::ready(azure_allocation_response(request, native_mode.clone()))
+                    std::future::ready(azure_allocation_response(&request, &native_mode))
                 });
                 if let Err(error) = http1::Builder::new()
                     .serve_connection(TokioIo::new(stream), service)

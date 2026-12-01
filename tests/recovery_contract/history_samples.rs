@@ -165,7 +165,7 @@ fn schema_fourteen_retention_migration_backfills_in_bounded_batches() {
         state: "pending".to_owned(),
     };
     journal.enqueue_outbox(&first_outbox).unwrap();
-    let mut changed_outbox_headers = first_outbox.clone();
+    let mut changed_outbox_headers = first_outbox;
     changed_outbox_headers.headers_json = r#"{"x-legacy":"changed"}"#.to_owned();
     assert!(journal.enqueue_outbox(&changed_outbox_headers).is_err());
     assert_eq!(journal.maintain_retention(0, 32).unwrap(), 0);

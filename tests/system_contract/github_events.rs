@@ -168,7 +168,7 @@ pub(super) async fn dependency_request(
         .and_then(|value| value.to_str().ok())
         .map(str::to_owned);
     let Ok(body) = to_bytes(request.into_body(), 2 * 1024 * 1024).await else {
-        return response(StatusCode::BAD_REQUEST, json!({}));
+        return response(StatusCode::BAD_REQUEST, &json!({}));
     };
     let body_bytes = body.to_vec();
     if let Ok(mut requests) = state.requests.lock() {
@@ -191,39 +191,39 @@ pub(super) async fn dependency_request(
         .as_deref()
         .is_some_and(|expected| authorization.as_deref() != Some(expected))
     {
-        return response(StatusCode::UNAUTHORIZED, json!({"error":"unauthorized"}));
+        return response(StatusCode::UNAUTHORIZED, &json!({"error":"unauthorized"}));
     }
     match (method.as_str(), path.as_str()) {
         ("GET", "/repos/base-owner/base-repo/actions/runs/201") => {
-            response(StatusCode::OK, github_run())
+            response(StatusCode::OK, &github_run())
         }
         ("GET", "/repos/base-owner/base-repo/actions/runs/201/attempts/1") => {
-            response(StatusCode::OK, github_run())
+            response(StatusCode::OK, &github_run())
         }
         (
             "GET",
             "/repos/base-owner/base-repo/actions/runs/201/attempts/1/jobs?per_page=100&page=1",
-        ) => response(StatusCode::OK, json!({"jobs":[github_job(&state)]})),
+        ) => response(StatusCode::OK, &json!({"jobs":[github_job(&state)]})),
         ("GET", path) if path.starts_with("/repos/base-owner/base-repo/actions/jobs/") => {
-            response(StatusCode::OK, github_job(&state))
+            response(StatusCode::OK, &github_job(&state))
         }
         ("GET", "/repos/base-owner/base-repo/commits/1111111111111111111111111111111111111111") => {
-            response(StatusCode::OK, json!({"sha":SHA}))
+            response(StatusCode::OK, &json!({"sha":SHA}))
         }
         ("GET", path)
             if path.starts_with("/repos/base-owner/base-repo/contents/.outrider.toml?") =>
         {
-            response(StatusCode::NOT_FOUND, json!({"message":"not found"}))
+            response(StatusCode::NOT_FOUND, &json!({"message":"not found"}))
         }
         ("GET", path) if path.contains("/check-runs?") => {
-            response(StatusCode::OK, json!({"check_runs":[]}))
+            response(StatusCode::OK, &json!({"check_runs":[]}))
         }
         ("POST", "/repos/base-owner/base-repo/check-runs") => {
-            response(StatusCode::CREATED, json!({"id":9001}))
+            response(StatusCode::CREATED, &json!({"id":9001}))
         }
         ("GET", "/api/v1/repositories/00000000-0000-0000-0000-000000000101") => response(
             StatusCode::OK,
-            json!({"id":REPOSITORY_ID,"owner":"base-owner","name":"base-repo"}),
+            &json!({"id":REPOSITORY_ID,"owner":"base-owner","name":"base-repo"}),
         ),
         ("GET", "/api/v1/repositories/00000000-0000-0000-0000-000000000101/pools") => {
             let pools = state
@@ -232,7 +232,7 @@ pub(super) async fn dependency_request(
                 .ok()
                 .map(|pools| pools.values().map(garm_pool_summary).collect::<Vec<_>>())
                 .unwrap_or_default();
-            response(StatusCode::OK, json!(pools))
+            response(StatusCode::OK, &json!(pools))
         }
         ("GET", path)
             if path.starts_with(
@@ -246,8 +246,8 @@ pub(super) async fn dependency_request(
                 .ok()
                 .and_then(|pools| pools.get(pool_id).cloned());
             pool.map_or_else(
-                || response(StatusCode::NOT_FOUND, json!({"error":"pool not found"})),
-                |pool| response(StatusCode::OK, pool),
+                || response(StatusCode::NOT_FOUND, &json!({"error":"pool not found"})),
+                |pool| response(StatusCode::OK, &pool),
             )
         }
 
@@ -280,7 +280,7 @@ pub(super) async fn dependency_request(
             if let Ok(mut pools) = state.pools_by_id.lock() {
                 pools.insert(pool_id.to_owned(), pool.clone());
             }
-            response(StatusCode::OK, pool)
+            response(StatusCode::OK, &pool)
         }
         ("PUT", path)
             if path.starts_with(
@@ -309,7 +309,7 @@ pub(super) async fn dependency_request(
             if let Ok(mut current) = state.pool.lock() {
                 *current = Some(pool.clone());
             }
-            response(StatusCode::OK, pool)
+            response(StatusCode::OK, &pool)
         }
         ("POST", "/webhooks/00000000-0000-0000-0000-000000000901") => {
             let pool = state
@@ -333,7 +333,7 @@ pub(super) async fn dependency_request(
                 .unwrap_or_else(|_| Response::new(Body::empty()))
         }
         ("GET", path) if path.starts_with("/api/v1/pools/") && path.ends_with("/instances") => {
-            response(StatusCode::OK, json!([]))
+            response(StatusCode::OK, &json!([]))
         }
         ("DELETE", path)
             if path.starts_with(
@@ -344,9 +344,9 @@ pub(super) async fn dependency_request(
             if let Ok(mut pools) = state.pools_by_id.lock() {
                 pools.remove(pool_id);
             }
-            response(StatusCode::OK, json!({}))
+            response(StatusCode::OK, &json!({}))
         }
-        _ => response(StatusCode::NOT_FOUND, json!({"error":"not found"})),
+        _ => response(StatusCode::NOT_FOUND, &json!({"error":"not found"})),
     }
 }
 
@@ -436,7 +436,7 @@ pub(super) fn github_job(state: &ApiState) -> Value {
     json!({"id":state.current_job_id.load(Ordering::SeqCst),"run_id":201,"run_attempt":1,"head_sha":SHA,"status":"queued","conclusion":null,"labels":labels})
 }
 
-pub(super) fn response(status: StatusCode, value: Value) -> Response<Body> {
+pub(super) fn response(status: StatusCode, value: &Value) -> Response<Body> {
     Response::builder()
         .status(status)
         .header("content-type", "application/json")

@@ -129,7 +129,7 @@ pub(super) async fn cloud_http_request(
     if method != "GET" {
         return response(
             StatusCode::METHOD_NOT_ALLOWED,
-            json!({"error":"read-only fixture"}),
+            &json!({"error":"read-only fixture"}),
         );
     }
     let deleted = fs::read_to_string(&state.lifecycle_log)
@@ -144,7 +144,7 @@ pub(super) async fn cloud_http_request(
                 if deleted {
                     return response(
                         StatusCode::NOT_FOUND,
-                        json!({"error":{"code":"ResourceNotFound"}}),
+                        &json!({"error":{"code":"ResourceNotFound"}}),
                     );
                 }
                 let instances = azure_http_vms(&state.lifecycle_log);
@@ -153,7 +153,7 @@ pub(super) async fn cloud_http_request(
                     .next()
                     .is_some_and(|path| path.ends_with("/virtualMachines"))
                 {
-                    return response(StatusCode::OK, json!({"value":instances}));
+                    return response(StatusCode::OK, &json!({"value":instances}));
                 }
                 let requested_name = path
                     .split('?')
@@ -161,7 +161,7 @@ pub(super) async fn cloud_http_request(
                     .and_then(|path| path.rsplit('/').next());
                 return response(
                     StatusCode::OK,
-                    instances
+                    &instances
                         .iter()
                         .find(|instance| instance["name"].as_str() == requested_name)
                         .cloned()
@@ -170,7 +170,7 @@ pub(super) async fn cloud_http_request(
             }
             if path.contains("/skus?") {
                 state.catalog_reads.fetch_add(1, Ordering::Relaxed);
-                return response(StatusCode::OK, azure_system_skus());
+                return response(StatusCode::OK, &azure_system_skus());
             }
             if path.contains("/versions/") {
                 state.catalog_reads.fetch_add(1, Ordering::Relaxed);
@@ -184,7 +184,7 @@ pub(super) async fn cloud_http_request(
                 };
                 return response(
                     StatusCode::OK,
-                    json!({"properties":{"architecture":"x64","osDiskImage":{"operatingSystem":operating_system},"plan":null}}),
+                    &json!({"properties":{"architecture":"x64","osDiskImage":{"operatingSystem":operating_system},"plan":null}}),
                 );
             }
             if path.contains("/api/retail/prices") {
@@ -193,10 +193,10 @@ pub(super) async fn cloud_http_request(
                     state.quote_api_failures.fetch_add(1, Ordering::Relaxed);
                     return response(
                         StatusCode::SERVICE_UNAVAILABLE,
-                        json!({"error":{"code":"FixtureUnavailable"}}),
+                        &json!({"error":{"code":"FixtureUnavailable"}}),
                     );
                 }
-                return response(StatusCode::OK, azure_system_prices());
+                return response(StatusCode::OK, &azure_system_prices());
             }
         }
         CloudApi::Gcp => {
@@ -206,35 +206,35 @@ pub(super) async fn cloud_http_request(
             {
                 state.catalog_reads.fetch_add(1, Ordering::Relaxed);
                 if path.contains("/machineTypes/") {
-                    return response(StatusCode::OK, gcp_system_machine());
+                    return response(StatusCode::OK, &gcp_system_machine());
                 }
                 if path.contains("/machineTypes") {
-                    return response(StatusCode::OK, json!({"items":[gcp_system_machine()]}));
+                    return response(StatusCode::OK, &json!({"items":[gcp_system_machine()]}));
                 }
                 if path.contains("/global/images/") {
-                    return response(StatusCode::OK, gcp_system_image());
+                    return response(StatusCode::OK, &gcp_system_image());
                 }
                 return response(
                     StatusCode::OK,
-                    json!({"items":[{"name":"pd-balanced","selfLink":"https://www.googleapis.com/compute/v1/projects/system-project/zones/us-central1-a/diskTypes/pd-balanced","validDiskSize":"10GB-65536GB"}]}),
+                    &json!({"items":[{"name":"pd-balanced","selfLink":"https://www.googleapis.com/compute/v1/projects/system-project/zones/us-central1-a/diskTypes/pd-balanced","validDiskSize":"10GB-65536GB"}]}),
                 );
             }
             if path.contains("/skus?") {
                 state.quote_reads.fetch_add(1, Ordering::Relaxed);
-                return response(StatusCode::OK, gcp_system_prices());
+                return response(StatusCode::OK, &gcp_system_prices());
             }
             if path.contains("/instances") {
                 state.native_reads.fetch_add(1, Ordering::Relaxed);
                 if deleted {
-                    return response(StatusCode::OK, json!({"items":[]}));
+                    return response(StatusCode::OK, &json!({"items":[]}));
                 }
-                return response(StatusCode::OK, json!({"items":[gcp_cross_cloud_vm()]}));
+                return response(StatusCode::OK, &json!({"items":[gcp_cross_cloud_vm()]}));
             }
         }
     }
     response(
         StatusCode::NOT_FOUND,
-        json!({"error":"unexpected cloud fixture request","path":path}),
+        &json!({"error":"unexpected cloud fixture request","path":path}),
     )
 }
 

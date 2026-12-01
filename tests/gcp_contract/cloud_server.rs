@@ -104,17 +104,17 @@ pub(super) async fn start_server_with_routes(routes: MockRoutes) -> io::Result<M
     let listener = TcpListener::bind("127.0.0.1:0").await?;
     let endpoint = format!("http://{}", listener.local_addr()?);
     let requests = Arc::new(Mutex::new(Vec::new()));
-    let recorded = requests.clone();
+    let recorded = Arc::clone(&requests);
     let routes = Arc::new(routes);
     let task = tokio::spawn(async move {
         loop {
             let (stream, _) = listener.accept().await?;
-            let recorded = recorded.clone();
-            let routes = routes.clone();
+            let recorded = Arc::clone(&recorded);
+            let routes = Arc::clone(&routes);
             tokio::spawn(async move {
                 let service = service_fn(move |request: hyper::Request<Incoming>| {
-                    let recorded = recorded.clone();
-                    let routes = routes.clone();
+                    let recorded = Arc::clone(&recorded);
+                    let routes = Arc::clone(&routes);
                     handle_mock_request(request, recorded, routes)
                 });
                 let _result = http1::Builder::new()

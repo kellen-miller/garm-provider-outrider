@@ -16,7 +16,7 @@ pub(super) async fn system_aws_server(
 ) -> SystemAwsServer {
     let slow_next_request = Arc::new(AtomicBool::new(false));
     let mut native_ownership = native_ownership;
-    native_ownership.slow_next_request = Some(slow_next_request.clone());
+    native_ownership.slow_next_request = Some(Arc::clone(&slow_next_request));
     let AwsServer {
         endpoint,
         compute_quote_requests,
@@ -163,7 +163,7 @@ impl SystemScenario {
             NativeOwnership {
                 controller_id: CONTROLLER_ID.to_owned(),
                 pool_id: "pool-system-201".to_owned(),
-                lifecycle_log: lifecycle_path.clone(),
+                lifecycle_log: Arc::clone(&lifecycle_path),
                 slow_next_request: None,
             },
         )

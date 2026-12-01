@@ -168,13 +168,14 @@ impl HttpFixture {
             instance_delete_status: AtomicUsize::new(200),
             defer_instance_delete: AtomicBool::new(false),
         });
-        let shared = state.clone();
+        let shared = Arc::clone(&state);
         let task = tokio::spawn(async move {
             loop {
                 let (stream, _) = listener.accept().await?;
-                let state = shared.clone();
+                let state = Arc::clone(&shared);
                 tokio::spawn(async move {
-                    let service = service_fn(move |request| handle_request(request, state.clone()));
+                    let service =
+                        service_fn(move |request| handle_request(request, Arc::clone(&state)));
                     let _result = http1::Builder::new()
                         .serve_connection(TokioIo::new(stream), service)
                         .await;

@@ -351,7 +351,7 @@ fn score_weighted(
             &mut total,
             &mut active,
             &mut terms,
-            WeightedScoreInput {
+            &WeightedScoreInput {
                 name: "cost",
                 value,
                 weight: weights.cost_weight,
@@ -388,7 +388,7 @@ fn score_weighted(
             &mut total,
             &mut active,
             &mut terms,
-            WeightedScoreInput {
+            &WeightedScoreInput {
                 name: "failure",
                 value: candidate
                     .allocation_failure_rate
@@ -405,7 +405,7 @@ fn score_weighted(
             &mut total,
             &mut active,
             &mut terms,
-            WeightedScoreInput {
+            &WeightedScoreInput {
                 name: "interruption",
                 value: candidate
                     .interruption_rate_per_hour
@@ -422,7 +422,7 @@ fn score_weighted(
             &mut total,
             &mut active,
             &mut terms,
-            WeightedScoreInput {
+            &WeightedScoreInput {
                 name: "latency",
                 value: candidate
                     .mean_create_seconds
@@ -454,7 +454,7 @@ fn add_weighted_score(
     total: &mut Decimal,
     active: &mut Vec<String>,
     terms: &mut Vec<ScoreTerm>,
-    input: WeightedScoreInput,
+    input: &WeightedScoreInput,
 ) -> Result<(), PolicyError> {
     let normalized = input
         .value

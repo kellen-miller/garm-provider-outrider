@@ -79,7 +79,7 @@ pub(super) async fn start_aws_contract_server(
     let listener = TcpListener::bind("127.0.0.1:0").await?;
     let address = listener.local_addr()?;
     let requests = Arc::new(Mutex::new(Vec::new()));
-    let recorded = requests.clone();
+    let recorded = Arc::clone(&requests);
     let task = tokio::spawn(async move {
         for response in responses {
             let (stream, _) = listener.accept().await?;
@@ -88,7 +88,7 @@ pub(super) async fn start_aws_contract_server(
                 continue;
             }
 
-            serve_aws_response(stream, response, recorded.clone()).await?;
+            serve_aws_response(stream, response, Arc::clone(&recorded)).await?;
         }
 
         Ok(())
@@ -106,7 +106,7 @@ pub(super) async fn serve_aws_response(
     recorded: Arc<Mutex<Vec<CapturedAwsRequest>>>,
 ) -> std::io::Result<()> {
     let service = service_fn(move |request: hyper::Request<Incoming>| {
-        let recorded = recorded.clone();
+        let recorded = Arc::clone(&recorded);
         let status = response.status;
         let response_body = response.body.clone();
         let request_id = response.request_id.clone();
@@ -415,7 +415,7 @@ pub(super) fn identity_xml() -> AwsResponse {
     )
 }
 
-pub(super) fn price_product(attributes: Value, unit: &str, rate: &str) -> String {
+pub(super) fn price_product(attributes: &Value, unit: &str, rate: &str) -> String {
     json!({
         "product": {
             "sku": attributes["sku"],
@@ -437,7 +437,7 @@ pub(super) fn price_product(attributes: Value, unit: &str, rate: &str) -> String
     .to_string()
 }
 
-pub(super) fn pricing_response(products: Vec<String>) -> AwsResponse {
+pub(super) fn pricing_response(products: &[String]) -> AwsResponse {
     AwsResponse {
         status: 200,
         body: json!({"PriceList": products}).to_string(),
@@ -448,7 +448,7 @@ pub(super) fn pricing_response(products: Vec<String>) -> AwsResponse {
 
 pub(super) fn compute_product() -> String {
     price_product(
-        json!({
+        &json!({
             "sku": "compute-sku",
             "productFamily": "Compute Instance",
             "servicecode": "AmazonEC2",
@@ -470,7 +470,7 @@ pub(super) fn compute_product() -> String {
 pub(super) fn disk_products() -> Vec<String> {
     vec![
         price_product(
-            json!({
+            &json!({
                 "sku": "storage-sku",
                 "productFamily": "Storage",
                 "location": "US East (N. Virginia)",
@@ -482,7 +482,7 @@ pub(super) fn disk_products() -> Vec<String> {
             "0.073",
         ),
         price_product(
-            json!({
+            &json!({
                 "sku": "iops-sku",
                 "productFamily": "Provisioned IOPS",
                 "volumeApiName": "gp3",
@@ -495,7 +495,7 @@ pub(super) fn disk_products() -> Vec<String> {
             "0.0073",
         ),
         price_product(
-            json!({
+            &json!({
                 "sku": "throughput-sku",
                 "productFamily": "Provisioned Throughput",
                 "volumeApiName": "gp3",
@@ -512,7 +512,7 @@ pub(super) fn disk_products() -> Vec<String> {
 
 pub(super) fn ipv4_product() -> String {
     price_product(
-        json!({
+        &json!({
             "sku": "ipv4-sku",
             "location": "US East (N. Virginia)",
             "regionCode": "us-east-1",

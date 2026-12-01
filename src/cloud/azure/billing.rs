@@ -105,7 +105,7 @@ impl AzureBackend {
 
 pub(super) fn match_prices(
     meters: &[RetailMeter],
-    request: AzurePriceRequest<'_>,
+    request: &AzurePriceRequest<'_>,
 ) -> Option<AzurePriceSet> {
     let mut compute: Vec<_> = meters
         .iter()

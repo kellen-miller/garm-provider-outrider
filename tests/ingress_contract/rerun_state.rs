@@ -24,7 +24,7 @@ async fn common_run_triggers_use_authenticated_run_sha() {
         )
         .expect("GitHub client");
         let event: WorkflowJobEvent =
-            serde_json::from_slice(&queued_body(vec![TOKEN])).expect("workflow job event");
+            serde_json::from_slice(&queued_body(&[TOKEN])).expect("workflow job event");
         let verified = client
             .verify_job(&event, false)
             .await
@@ -65,7 +65,7 @@ async fn default_off_and_caps() {
     let settings =
         ingress_settings(&directory, &github.origin, "http://127.0.0.1:1/").expect("settings");
     seed_interrupted_assignment(&journal, &settings);
-    let service = IngressService::new(config_with_ingress(settings), journal.clone())
+    let service = IngressService::new(config_with_ingress(settings), Arc::clone(&journal))
         .expect("default-off ingress");
     let body = completed_failure_body();
     let (signature, headers) = webhook("workflow_job", "rerun-default-off", &body);
@@ -151,7 +151,7 @@ async fn per_job_endpoint_after_completion() {
     let settings =
         ingress_settings(&directory, &github.origin, "http://127.0.0.1:1/").expect("settings");
     seed_interrupted_assignment(&journal, &settings);
-    let service = IngressService::new(enabled_rerun_config(settings), journal.clone())
+    let service = IngressService::new(enabled_rerun_config(settings), Arc::clone(&journal))
         .expect("rerun-enabled ingress");
     let body = completed_failure_body();
     let (signature, headers) = webhook("workflow_job", "rerun-completed", &body);
@@ -204,7 +204,7 @@ async fn queued_empty_runner_placeholders_enrich_through_completion_and_rerun() 
     seed_interrupted_assignment(&journal, &settings);
 
     let queued: WorkflowJobEvent =
-        serde_json::from_slice(&queued_body(vec![TOKEN])).expect("queued event");
+        serde_json::from_slice(&queued_body(&[TOKEN])).expect("queued event");
     let client = GitHubClient::from_token_file(
         &github.origin,
         &settings.github_token_file,
@@ -253,7 +253,7 @@ async fn queued_empty_runner_placeholders_enrich_through_completion_and_rerun() 
     drop(database);
 
     let journal = directory.journal().expect("reopened journal");
-    let service = IngressService::new(enabled_rerun_config(settings.clone()), journal.clone())
+    let service = IngressService::new(enabled_rerun_config(settings.clone()), Arc::clone(&journal))
         .expect("rerun-enabled ingress");
     github.set_github_job(in_progress_assigned_job());
     let in_progress = in_progress_body();
@@ -327,7 +327,7 @@ async fn ambiguous_rerun_observation() {
         ingress_settings(&directory, &github.origin, "http://127.0.0.1:1/").expect("settings");
     seed_interrupted_assignment(&journal, &settings);
     let config = enabled_rerun_config(settings);
-    let service = IngressService::new(config.clone(), journal.clone()).expect("rerun ingress");
+    let service = IngressService::new(config.clone(), Arc::clone(&journal)).expect("rerun ingress");
     let body = completed_failure_body();
     let (signature, headers) = webhook("workflow_job", "rerun-ambiguous", &body);
     service
@@ -352,7 +352,7 @@ async fn ambiguous_rerun_observation() {
     drop(journal);
     let journal = directory.journal().expect("reopened journal");
     github.state.latest_run_attempt.store(2, Ordering::SeqCst);
-    let service = IngressService::new(config, journal.clone()).expect("reopened ingress");
+    let service = IngressService::new(config, Arc::clone(&journal)).expect("reopened ingress");
     service
         .process_pending(10)
         .await
@@ -385,7 +385,7 @@ async fn forbidden_rerun_is_a_durable_denial() {
         ingress_settings(&directory, &github.origin, "http://127.0.0.1:1/").expect("settings");
     seed_interrupted_assignment(&journal, &settings);
     let config = enabled_rerun_config(settings);
-    let service = IngressService::new(config.clone(), journal.clone()).expect("rerun ingress");
+    let service = IngressService::new(config.clone(), Arc::clone(&journal)).expect("rerun ingress");
     let body = completed_failure_body();
     let (signature, headers) = webhook("workflow_job", "rerun-forbidden", &body);
     service

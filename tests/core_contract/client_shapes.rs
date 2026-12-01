@@ -37,11 +37,11 @@ async fn start_contract_server(responses: Vec<MockResponse>) -> io::Result<Contr
     let listener = TcpListener::bind("127.0.0.1:0").await?;
     let address = listener.local_addr()?;
     let requests = Arc::new(Mutex::new(Vec::new()));
-    let recorded = requests.clone();
+    let recorded = Arc::clone(&requests);
     let task = tokio::spawn(async move {
         for mock in responses {
             let (stream, _) = listener.accept().await?;
-            serve_mock_response(stream, mock, recorded.clone()).await?;
+            serve_mock_response(stream, mock, Arc::clone(&recorded)).await?;
         }
 
         Ok(())
@@ -59,7 +59,7 @@ async fn serve_mock_response(
     recorded: Arc<Mutex<Vec<CapturedRequest>>>,
 ) -> io::Result<()> {
     let service = service_fn(move |request: hyper::Request<Incoming>| {
-        let recorded = recorded.clone();
+        let recorded = Arc::clone(&recorded);
         let status = mock.status;
         let headers = mock.headers.clone();
         let response_body = mock.body.clone();
@@ -285,12 +285,12 @@ fn total_cost_commitment_overflow() {
         existing_host.estimated_total(3600).unwrap(),
         Decimal::new(5, 1)
     );
-    assert_commitment_cost_ranking(quote, existing_host).unwrap();
+    assert_commitment_cost_ranking(quote, &existing_host).unwrap();
 }
 
 fn assert_commitment_cost_ranking(
     quote: PriceQuote,
-    existing_host: PriceQuote,
+    existing_host: &PriceQuote,
 ) -> Result<(), Box<dyn std::error::Error>> {
     let existing_candidate = Candidate {
         price: Some(existing_host.clone()),

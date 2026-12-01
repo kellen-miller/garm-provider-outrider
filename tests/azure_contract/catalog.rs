@@ -181,7 +181,7 @@ async fn image_licensing_and_purchase_plan() {
         .unwrap_or_else(|_| panic!("unpriced server"));
 
     let plan = serde_json::json!({"name":"example","publisher":"example","product":"example"});
-    let planned_server = start_server(vec![image_response_for("Linux", Some(plan.clone()))])
+    let planned_server = start_server(vec![image_response_for("Linux", Some(&plan))])
         .await
         .unwrap_or_else(|_| panic!("planned image mock server"));
     let planned_backend = backend(&planned_server).await;
@@ -218,7 +218,7 @@ async fn image_licensing_and_purchase_plan() {
             body: serde_json::json!({"value":[sku("Standard_D2s_v3")]}).to_string(),
         },
         retail_response(),
-        image_response_for("Linux", Some(plan)),
+        image_response_for("Linux", Some(&plan)),
     ])
     .await
     .unwrap_or_else(|_| panic!("quote plan mock server"));

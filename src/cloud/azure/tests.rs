@@ -62,7 +62,7 @@ fn public_ip_standard_meter_is_priced_independently_of_child_dispatch() {
 
     let prices = match_prices(
         &meters,
-        AzurePriceRequest {
+        &AzurePriceRequest {
             sku: "Standard_D2s_v3",
             location: "eastus",
             os: "linux",

@@ -72,7 +72,7 @@ impl CloudInventory for AzureBackend {
 
             for row in page.value {
                 let resource = map_resource(
-                    row,
+                    &row,
                     kind,
                     &self.settings.subscription_id,
                     controller_id,
@@ -102,7 +102,7 @@ impl CloudInventory for AzureBackend {
 }
 
 fn map_resource(
-    row: Value,
+    row: &Value,
     kind: InventoryKind,
     subscription: &str,
     controller_id: &str,
@@ -232,7 +232,7 @@ fn map_resource(
         },
         attached_to,
         dependencies: if kind == InventoryKind::VirtualMachine {
-            vm_dependencies(&row, subscription)?
+            vm_dependencies(row, subscription)?
         } else {
             Vec::new()
         },
