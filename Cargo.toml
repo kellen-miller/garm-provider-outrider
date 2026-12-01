@@ -19,8 +19,6 @@ base64 = "0.23"
 chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
 clap = { version = "4.5", features = ["derive"] }
 google-cloud-auth = "1.4"
-google-cloud-compute-v1 = { version = "4.0", default-features = false, features = ["default-rustls-provider", "instances", "zone-operations", "machine-types"] }
-google-cloud-billing-v1 = "1.2"
 hmac = "0.13"
 hex = "0.4"
 jsonwebtoken = { version = "12.0", features = ["rust_crypto"] }
@@ -47,6 +45,7 @@ http-body-util = "0.1"
 hyper = { version = "1", features = ["server", "http1"] }
 hyper-util = { version = "0.1", features = ["http1", "server", "tokio"] }
 jsonschema = "0.64"
+google-cloud-compute-v1 = { version = "4.0", default-features = false, features = ["default-rustls-provider", "instances", "zone-operations", "machine-types"] }
 
 [profile.dev]
 debug = 0
