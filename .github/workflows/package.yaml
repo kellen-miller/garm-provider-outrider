@@ -88,8 +88,8 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install --yes musl-tools cmake clang binutils file
-          rustup toolchain install 1.99.1 --profile minimal
-          rustup target add --toolchain 1.99.1 x86_64-unknown-linux-musl
+          rustup toolchain install 1.100.1 --profile minimal
+          rustup target add --toolchain 1.100.1 x86_64-unknown-linux-musl
       - id: version
         name: Select embedded version
         env:
@@ -108,7 +108,7 @@ jobs:
           CARGO_BUILD_TARGET: x86_64-unknown-linux-musl
           CC_x86_64_unknown_linux_musl: musl-gcc
         with:
-          toolchain: '1.99.1'
+          toolchain: '1.100.1'
           checks: build
           all-features: 'false'
           build-profile: release

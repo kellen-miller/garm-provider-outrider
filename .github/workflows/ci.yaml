@@ -48,7 +48,7 @@ jobs:
           cache-dependency-path: tests/fixtures/**/go.sum
       - uses: kellen-miller/ci/.github/actions/rust-check@1da6d939258d8afc9aa2021f9b20a61fc76c3468 # v2.1.1
         with:
-          toolchain: '1.99.1'
+          toolchain: '1.100.1'
           checks: fmt clippy
           all-features: 'true'
       - name: Run Linux host contracts

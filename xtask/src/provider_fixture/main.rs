@@ -395,7 +395,7 @@ mod tests {
         let mut handles = Vec::new();
         for writer in 0..8 {
             let path = path.clone();
-            let barrier = barrier.clone();
+            let barrier = std::sync::Arc::clone(&barrier);
             handles.push(thread::spawn(move || -> Result<()> {
                 barrier.wait();
                 for sequence in 0..32 {

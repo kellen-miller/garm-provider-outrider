@@ -61,7 +61,7 @@ webhook endpoint; keep control and GARM administrator APIs private.
 
 ## Build from source
 
-Build on native Linux amd64 from a clean checkout with Rust 1.99.1, Go 1.27.3,
+Build on native Linux amd64 from a clean checkout with Rust 1.100.1, Go 1.27.3,
 `musl-tools`, CMake and clang installed. The provider builder downloads exact
 source revisions from `providers/manifest.json`; packaging itself uses local
 inputs and performs offline checks.
