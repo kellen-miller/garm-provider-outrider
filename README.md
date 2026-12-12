@@ -102,6 +102,9 @@ rendering does not imply allocation support.
 
 ## Development
 
+Install [mise](https://mise.jdx.dev) and run `mise install` for Go and Python; Rust comes from
+`rust-toolchain.toml`.
+
 CI uses the pinned shared Rust formatter and Clippy policy. Run the acceptance
 target appropriate to the change with
 `cargo xtask check-acceptance --milestone <name>`. The full integration

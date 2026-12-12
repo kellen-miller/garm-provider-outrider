@@ -1,0 +1,6 @@
+[settings]
+idiomatic_version_file_enable_tools = ["rust"]
+
+[tools]
+go = "1.27.4"
+python = "3.15.2"
