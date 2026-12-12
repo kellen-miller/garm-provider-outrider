@@ -53,7 +53,7 @@ jobs:
             ~/.cache/go-build
             ~/Library/Caches/go-build
           key: go-${{ runner.os }}-${{ hashFiles('tests/fixtures/**/go.sum') }}
-      - uses: kellen-miller/ci/.github/actions/rust-check@ce487a82cf104195d4bd565eb89e63b592010c4c # v2.3.0
+      - uses: kellen-miller/ci/.github/actions/rust-check@ed8812e8888564ff5e2af83583cf3f4a17ce918f # v3.0.1
         with:
           toolchain: '1.100.1'
           checks: fmt clippy
