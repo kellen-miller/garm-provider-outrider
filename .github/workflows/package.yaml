@@ -85,6 +85,10 @@ jobs:
       - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
         with:
           install_args: go
+      # xtask clears the environment except PATH, so expose the real Go binary
+      # instead of relying on mise shims and MISE_* variables.
+      - name: Put Go on PATH
+        run: echo "$(mise where go)/bin" >> "$GITHUB_PATH"
       - name: Prepare musl build tools and target
         run: |
           sudo apt-get update
