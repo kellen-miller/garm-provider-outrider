@@ -21,7 +21,7 @@ concurrency:
 jobs:
   artifact-cleanup:
     if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.event == 'pull_request'
-    uses: kellen-miller/ci/.github/workflows/pr-artifact-cleanup.yaml@ed8812e8888564ff5e2af83583cf3f4a17ce918f # v3.0.1
+    uses: kellen-miller/ci/.github/workflows/pr-artifact-cleanup.yaml@6c5800af2dff71a413e467d1745b35ca339f8f29 # v3.1.0
     with:
       dry-run: ${{ github.event_name == 'workflow_dispatch' && inputs.dry-run }}
       include-failed: false

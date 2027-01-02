@@ -11,4 +11,4 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      - uses: kellen-miller/ci/.github/actions/code-duplication@ed8812e8888564ff5e2af83583cf3f4a17ce918f # v3.0.1
+      - uses: kellen-miller/ci/.github/actions/code-duplication@6c5800af2dff71a413e467d1745b35ca339f8f29 # v3.1.0
